@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/storage/token_storage.dart';
 import '../features/auth/presentation/views/login_screen.dart';
 import '../features/courses/presentation/views/course_details_screen.dart';
 import '../features/courses/presentation/views/my_courses_screen.dart';
@@ -13,6 +14,13 @@ import 'routes.dart';
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: AppRoutes.login,
+    redirect: (context, state) async {
+      final token = await ref.read(tokenStorageProvider).read();
+      final onLogin = state.matchedLocation == AppRoutes.login;
+
+      if (token == null) return onLogin ? null : AppRoutes.login;
+      return onLogin ? AppRoutes.home : null;
+    },
     routes: [
       GoRoute(
         path: AppRoutes.login,
@@ -21,8 +29,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => AppShell(shell: shell),
         branches: [
+
           StatefulShellBranch(
             routes: [
+
               GoRoute(
                 path: AppRoutes.home,
                 builder: (context, state) => const HomeScreen(),
@@ -38,6 +48,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
           StatefulShellBranch(
+            
             routes: [
               GoRoute(
                 path: AppRoutes.downloads,
@@ -47,7 +58,6 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
         ],
       ),
-      // Outside the shell so they cover the bottom navigation.
       GoRoute(
         path: AppRoutes.course(':courseId'),
         builder: (context, state) =>

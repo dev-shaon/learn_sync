@@ -1,0 +1,20 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../viewmodels/courses_viewmodel.dart';
+
+/// Adds pull-to-refresh for course data. The scrollable [child] needs
+/// [AlwaysScrollableScrollPhysics] so short content can be pulled too.
+class CoursesRefresh extends ConsumerWidget {
+  const CoursesRefresh({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return RefreshIndicator(
+      onRefresh: ref.read(coursesViewModelProvider.notifier).refresh,
+      child: child,
+    );
+  }
+}

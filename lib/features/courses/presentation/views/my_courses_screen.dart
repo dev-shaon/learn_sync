@@ -5,6 +5,7 @@ import '../../../../core/widgets/content_width.dart';
 import '../../../../core/widgets/status_message.dart';
 import '../viewmodels/courses_viewmodel.dart';
 import '../widgets/course_card.dart';
+import '../widgets/courses_refresh.dart';
 
 class MyCoursesScreen extends ConsumerStatefulWidget {
   const MyCoursesScreen({super.key});
@@ -58,25 +59,28 @@ class _MyCoursesScreenState extends ConsumerState<MyCoursesScreen> {
               ),
             ),
             Expanded(
-              child: courses.isEmpty
-                  ? const StatusMessage(
-                      icon: Icons.menu_book_outlined,
-                      title: 'No courses yet',
-                      message: 'Courses you purchase will appear here.',
-                    )
-                  : results.isEmpty
-                  ? StatusMessage(
-                      icon: Icons.search_off,
-                      title: 'No matching courses',
-                      message: 'Try a different course title.',
-                      actionLabel: 'Clear search',
-                      onAction: _clearSearch,
-                    )
-                  : ListView.builder(
-                      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-                      itemCount: results.length,
-                      itemBuilder: (_, i) => CourseCard(course: results[i]),
-                    ),
+              child: CoursesRefresh(
+                child: courses.isEmpty
+                    ? const StatusMessage(
+                        icon: Icons.menu_book_outlined,
+                        title: 'No courses yet',
+                        message: 'Courses you purchase will appear here.',
+                      )
+                    : results.isEmpty
+                    ? StatusMessage(
+                        icon: Icons.search_off,
+                        title: 'No matching courses',
+                        message: 'Try a different course title.',
+                        actionLabel: 'Clear search',
+                        onAction: _clearSearch,
+                      )
+                    : ListView.builder(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+                        itemCount: results.length,
+                        itemBuilder: (_, i) => CourseCard(course: results[i]),
+                      ),
+              ),
             ),
           ],
         ),

@@ -4,6 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:learn_sync/app/app.dart';
 import 'package:learn_sync/app/router.dart';
 import 'package:learn_sync/app/routes.dart';
+import 'package:learn_sync/core/storage/token_storage.dart';
+import 'package:learn_sync/features/auth/data/datasources/auth_remote_datasource.dart';
+
+import 'helpers/fake_auth_remote_datasource.dart';
+import 'helpers/fake_token_storage.dart';
 
 Future<void> pumpApp(
   WidgetTester tester, {
@@ -17,7 +22,17 @@ Future<void> pumpApp(
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearAllTestValues);
 
-  final container = ProviderContainer.test();
+  final container = ProviderContainer.test(
+    overrides: [
+      // Screens other than login need a signed-in student.
+      tokenStorageProvider.overrideWithValue(
+        FakeTokenStorage(at == null ? null : 'token-1'),
+      ),
+      authRemoteDataSourceProvider.overrideWithValue(
+        FakeAuthRemoteDataSource(),
+      ),
+    ],
+  );
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
