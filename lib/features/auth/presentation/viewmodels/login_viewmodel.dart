@@ -1,5 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/error/failure.dart';
+import '../../data/repositories/auth_repository_impl.dart';
+
 class LoginState {
   const LoginState({
     this.obscurePassword = true,
@@ -36,10 +39,15 @@ class LoginViewModel extends Notifier<LoginState> {
     if (state.isLoading) return;
     state = state.copyWith(isLoading: true, errorMessage: () => null);
 
-    await Future<void>.delayed(const Duration(seconds: 1));
+    String? errorMessage;
+    try {
+      await ref.read(loginUseCaseProvider)(email: email, password: password);
+    } on Failure catch (failure) {
+      errorMessage = failure.message;
+    }
     if (!ref.mounted) return;
 
-    state = state.copyWith(isLoading: false);
+    state = state.copyWith(isLoading: false, errorMessage: () => errorMessage);
   }
 }
 

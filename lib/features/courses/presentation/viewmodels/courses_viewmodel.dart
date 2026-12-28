@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:learn_sync/core/network/dio_client.dart';
 
 import '../../data/sample/sample_data.dart';
 import '../../domain/entities/course.dart';
@@ -6,10 +8,18 @@ import '../../domain/entities/lesson.dart';
 
 typedef CourseLesson = ({Course course, Lesson lesson});
 
-/// Holds purchased courses in memory. Changes are lost when the app restarts.
 class CoursesViewModel extends Notifier<List<Course>> {
   @override
   List<Course> build() => sampleCourses;
+
+    Future<void> refresh() async {
+    try {
+      final response = await ref.read(dioProvider).get<dynamic>('/courses');
+      if (kDebugMode) debugPrint('Courses: ${response.data}');
+    } catch (error) {
+      if (kDebugMode) debugPrint('Courses failed: $error');
+    }
+  }
 
   void savePosition(String lessonId, Duration position) =>
       _updateLesson(lessonId, (l) => l.copyWith(lastPosition: position));

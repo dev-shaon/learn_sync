@@ -6,22 +6,8 @@ import 'package:learn_sync/core/error/api_error_mapper.dart';
 import 'package:learn_sync/core/error/failure.dart';
 import 'package:learn_sync/core/network/dio_client.dart';
 import 'package:learn_sync/core/network/retry_interceptor.dart';
-import 'package:learn_sync/core/storage/token_storage.dart';
 
-class FakeTokenStorage implements TokenStorage {
-  FakeTokenStorage(this.token);
-
-  String? token;
-
-  @override
-  Future<String?> read() async => token;
-
-  @override
-  Future<void> save(String token) async => this.token = token;
-
-  @override
-  Future<void> clear() async => token = null;
-}
+import '../helpers/fake_token_storage.dart';
 
 /// Answers requests in memory, so these tests never use the network.
 class FakeAdapter implements HttpClientAdapter {
