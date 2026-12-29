@@ -4,8 +4,11 @@ import '../../../../core/error/api_error_mapper.dart';
 import '../../../../core/error/failure.dart';
 import '../../../../core/storage/profile_storage.dart';
 import '../../../../core/storage/token_storage.dart';
+import '../../../courses/data/repositories/courses_repository_impl.dart';
+import '../../../downloads/data/repositories/downloads_repository_impl.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../../domain/usecases/login_usecase.dart';
+import '../../domain/usecases/logout_usecase.dart';
 import '../datasources/auth_remote_datasource.dart';
 import '../models/user_profile.dart';
 
@@ -13,19 +16,26 @@ class AuthRepositoryImpl implements AuthRepository {
   const AuthRepositoryImpl(
     this._remote,
     this._tokenStorage,
-    this._profileStorage,
-  );
+    this._profileStorage, {
+    required this._clearStudentData,
+  });
 
   final AuthRemoteDataSource _remote;
   final TokenStorage _tokenStorage;
   final ProfileStorage _profileStorage;
 
+  /// Removes the courses, progress and downloads of the previous student.
+  final Future<void> Function() _clearStudentData;
+
   @override
   Future<void> login({required String email, required String password}) async {
     try {
       final token = await _remote.login(email: email, password: password);
-      // The stored profile may belong to another student.
-      await _profileStorage.clear();
+      final previous = await getStoredProfile();
+      if (previous?.email.toLowerCase() != email.toLowerCase()) {
+        await _clearStudentData();
+        await _profileStorage.clear();
+      }
       await _tokenStorage.save(token);
     } catch (error) {
       final failure = mapApiError(error);
@@ -37,6 +47,20 @@ class AuthRepositoryImpl implements AuthRepository {
         );
       }
       throw failure;
+    }
+  }
+
+  @override
+  Future<void> logout() async {
+    try {
+      await _remote.logout();
+    } catch (_) {
+      // A lost connection must not keep the student logged in.
+    }
+    try {
+      await _tokenStorage.clear();
+    } catch (error) {
+      throw mapApiError(error);
     }
   }
 
@@ -68,11 +92,22 @@ final authRepositoryProvider = Provider<AuthRepository>(
     ref.watch(authRemoteDataSourceProvider),
     ref.watch(tokenStorageProvider),
     ref.watch(profileStorageProvider),
+    clearStudentData: () async {
+      await ref.read(downloadsRepositoryProvider).removeAll();
+      await ref.read(coursesRepositoryProvider).clear();
+    },
   ),
 );
 
 final loginUseCaseProvider = Provider<LoginUseCase>(
   (ref) => LoginUseCase(ref.watch(authRepositoryProvider)),
+);
+
+final logoutUseCaseProvider = Provider<LogoutUseCase>(
+  (ref) => LogoutUseCase(
+    ref.watch(authRepositoryProvider),
+    ref.watch(downloadsRepositoryProvider),
+  ),
 );
 
 /// The stored profile at once, then the current one from the server.

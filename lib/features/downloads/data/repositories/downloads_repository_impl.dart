@@ -97,10 +97,28 @@ class DownloadsRepositoryImpl implements DownloadsRepository {
     return await video.exists() ? video : null;
   }
 
-  /// Stops all transfers. What was received is kept for the next start.
-  void dispose() {
-    for (final job in _jobs.values) {
+  @override
+  Future<void> pause() async {
+    final jobs = _jobs.values.toList();
+    for (final job in jobs) {
       job.cancelToken.cancel();
+    }
+    for (final job in jobs) {
+      await job.done.catchError((_) {});
+    }
+  }
+
+  @override
+  Future<void> removeAll() async {
+    try {
+      await pause();
+      final directory = await _openDirectory();
+      await for (final file in directory.list()) {
+        await file.delete();
+      }
+      await _db.delete(_db.downloads).go();
+    } catch (error) {
+      throw _toFailure(error);
     }
   }
 
@@ -136,7 +154,10 @@ class DownloadsRepositoryImpl implements DownloadsRepository {
       }
     } catch (error) {
       if (job.isCancelled) return;
-      await _deleteRow(lessonId);
+      // An ended session keeps it, to continue after the next login.
+      if (_toFailure(error).type != FailureType.unauthorized) {
+        await _deleteRow(lessonId);
+      }
       if (_isStorageError(error)) {
         final part = await _part(lessonId);
         if (await part.exists()) await part.delete();
@@ -296,6 +317,6 @@ final downloadsRepositoryProvider = Provider<DownloadsRepository>((ref) {
     getDirectory: () async =>
         Directory('${(await getApplicationSupportDirectory()).path}/downloads'),
   );
-  ref.onDispose(repository.dispose);
+  ref.onDispose(repository.pause);
   return repository;
 });

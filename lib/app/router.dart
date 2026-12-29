@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/storage/token_storage.dart';
 import '../features/auth/presentation/views/login_screen.dart';
+import '../features/auth/presentation/views/profile_screen.dart';
 import '../features/courses/presentation/views/course_details_screen.dart';
 import '../features/courses/presentation/views/my_courses_screen.dart';
 import '../features/downloads/presentation/views/downloaded_videos_screen.dart';
@@ -57,6 +58,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
         ],
+      ),
+      GoRoute(
+        path: AppRoutes.profile,
+        builder: (context, state) => const ProfileScreen(),
       ),
       GoRoute(
         path: AppRoutes.course(':courseId'),

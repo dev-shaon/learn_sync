@@ -47,6 +47,7 @@ class _LessonPlayerState extends ConsumerState<LessonPlayer>
   static const _skip = Duration(seconds: 10);
   static const _saveInterval = Duration(seconds: 5);
   static const _openTimeout = Duration(seconds: 30);
+  static const _controlsTimeout = Duration(seconds: 3);
 
   VideoPlayerController? _controller;
   late Duration _position = widget.lesson.lastPosition;
@@ -57,6 +58,8 @@ class _LessonPlayerState extends ConsumerState<LessonPlayer>
   bool _isPlaying = false;
   bool _isSeeking = false;
   bool _renewedUrl = false;
+  bool _controlsVisible = true;
+  Timer? _hideControls;
 
   /// Increases with every load, so an outdated one can tell it was replaced.
   int _loadId = 0;
@@ -76,6 +79,7 @@ class _LessonPlayerState extends ConsumerState<LessonPlayer>
     WidgetsBinding.instance.removeObserver(this);
     _loadId++;
     _savePosition();
+    _hideControls?.cancel();
     _controller?.dispose();
     super.dispose();
   }
@@ -110,6 +114,7 @@ class _LessonPlayerState extends ConsumerState<LessonPlayer>
       _isPlaying = play;
       controller.addListener(_onVideoChanged);
       setState(() => _controller = controller);
+      _showControls();
     } catch (error) {
       if (loadId != _loadId) return;
       _isPlaying = play;
@@ -186,6 +191,7 @@ class _LessonPlayerState extends ConsumerState<LessonPlayer>
       _isPlaying = value.isPlaying;
       if (!_isSeeking) _position = value.position;
     });
+    if (wasPlaying != _isPlaying) _showControls();
     final unsaved = (_position - _savedPosition).abs();
     if (unsaved >= _saveInterval || (wasPlaying && !_isPlaying)) {
       _savePosition();
@@ -222,6 +228,7 @@ class _LessonPlayerState extends ConsumerState<LessonPlayer>
   Future<void> _seekTo(Duration target) async {
     final controller = _controller;
     if (controller == null) return;
+    _showControls();
     setState(() {
       _dragPosition = null;
       _isSeeking = true;
@@ -237,6 +244,23 @@ class _LessonPlayerState extends ConsumerState<LessonPlayer>
     } finally {
       _isSeeking = false;
     }
+  }
+
+  /// Hides them again after a moment, but only while the video plays.
+  void _showControls() {
+    _hideControls?.cancel();
+    setState(() => _controlsVisible = true);
+    if (!_isPlaying) return;
+    _hideControls = Timer(_controlsTimeout, () {
+      if (_isPlaying) setState(() => _controlsVisible = false);
+    });
+  }
+
+  void _toggleControls() {
+    if (!_controlsVisible) return _showControls();
+    if (!_isPlaying) return;
+    _hideControls?.cancel();
+    setState(() => _controlsVisible = false);
   }
 
   void _togglePlaying() {
@@ -255,6 +279,9 @@ class _LessonPlayerState extends ConsumerState<LessonPlayer>
     final controller = _controller;
     final duration = _duration;
     final position = _dragPosition ?? _position;
+    // A screen reader cannot tap the video to bring them back.
+    final showControls =
+        _controlsVisible || MediaQuery.accessibleNavigationOf(context);
 
     return ColoredBox(
       color: Colors.black,
@@ -287,11 +314,24 @@ class _LessonPlayerState extends ConsumerState<LessonPlayer>
                           dimension: 88,
                           child: _PlayerSpinner(),
                         ),
-                      _PlayerControls(
-                        isPlaying: controller.value.isPlaying,
-                        onBack: () => _seekTo(_position - _skip),
-                        onToggle: _togglePlaying,
-                        onForward: () => _seekTo(_position + _skip),
+                      Positioned.fill(
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: _toggleControls,
+                          child: IgnorePointer(
+                            ignoring: !showControls,
+                            child: AnimatedOpacity(
+                              opacity: showControls ? 1 : 0,
+                              duration: const Duration(milliseconds: 200),
+                              child: _PlayerControls(
+                                isPlaying: controller.value.isPlaying,
+                                onBack: () => _seekTo(_position - _skip),
+                                onToggle: _togglePlaying,
+                                onForward: () => _seekTo(_position + _skip),
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
                     ],
                   ],

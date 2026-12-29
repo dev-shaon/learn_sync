@@ -173,6 +173,33 @@ void main() {
     expect(downloads.resumes, 0);
   });
 
+  testWidgets('a reading lesson shows its text', (tester) async {
+    final remote = FakeCoursesRemoteDataSource();
+    final lessons = remote.lessons['physics']!;
+    lessons[0] = apiLesson(
+      lessons[0].id,
+      courseId: 'physics',
+      title: 'Reading',
+      type: 'article',
+      content: 'Motion is a change of place.',
+    );
+    await pumpApp(
+      tester,
+      at: AppRoutes.course('physics'),
+      size: const Size(400, 1600),
+      coursesRemote: remote,
+    );
+    expect(find.byTooltip('Download Reading'), findsNothing);
+    await tester.tap(find.text('Reading').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Motion is a change of place.'), findsOneWidget);
+    expect(find.byType(Slider), findsNothing);
+    // The sample lesson is already completed.
+    await tester.tap(find.text('Completed'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mark as completed'), findsOneWidget);
+  });
+
   testWidgets('player controls keep position and completion', (tester) async {
     await pumpApp(tester, at: AppRoutes.home);
     await scrollTo(tester, find.text('Resume lesson'));

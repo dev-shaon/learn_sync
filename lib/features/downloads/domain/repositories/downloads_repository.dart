@@ -13,6 +13,12 @@ abstract interface class DownloadsRepository {
   /// Cancels a running download or deletes a finished one.
   Future<void> remove(String lessonId);
 
+  /// Stops every transfer. What was received is kept for [resume].
+  Future<void> pause();
+
+  /// Cancels and deletes every download.
+  Future<void> removeAll();
+
   /// The downloaded video, or null when it has to be watched online.
   Future<File?> downloadedVideo(String lessonId);
 }

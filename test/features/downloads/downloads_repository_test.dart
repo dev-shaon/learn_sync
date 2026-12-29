@@ -78,7 +78,7 @@ void main() {
     playback = _Playback(server);
     repository = createRepository();
     addTearDown(() async {
-      repository.dispose();
+      await repository.pause();
       await server.close();
       await db.close();
       await directory.delete(recursive: true);
@@ -196,6 +196,37 @@ void main() {
     expect(await row(), isNull);
     expect(await repository.downloadedVideo('l1'), isNull);
     expect(directory.listSync(), isEmpty);
+  });
+
+  test('pausing keeps what was received', () async {
+    server.pauseAfter = 400000;
+    final done = repository.download('l1');
+    await until(() async => ((await row())?.progress ?? 0) > 0);
+    await repository.pause();
+    await done;
+    expect((await row())!.isComplete, isFalse);
+    expect(file('l1.mp4.part').lengthSync(), greaterThan(0));
+
+    server.pauseAfter = null;
+    await repository.resume();
+    await until(() async => (await row())!.isComplete);
+    expect(await file('l1.mp4').readAsBytes(), server.video);
+  });
+
+  test('removes everything for the next student', () async {
+    await repository.download('l1');
+    server.pauseAfter = 400000;
+    repository.download('l2').ignore();
+    await until(() async => ((await row('l2'))?.progress ?? 0) > 0);
+    await repository.removeAll();
+    expect(directory.listSync(), isEmpty);
+    expect(await db.select(db.downloads).get(), isEmpty);
+  });
+
+  test('an ended session keeps the download for the next login', () async {
+    server.status = HttpStatus.unauthorized;
+    await expectLater(repository.download('l1'), throwsA(isA<Failure>()));
+    expect((await row())!.isComplete, isFalse);
   });
 
   test('start repairs what does not match the stored files', () async {

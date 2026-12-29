@@ -8,6 +8,9 @@ downloaded and watched offline.
 
 - **Login:** the access token is kept in secure storage and refreshed when it
   expires.
+- **Profile and logout:** tap the profile on Home. Logout also works offline.
+  Progress and downloads stay on the device for the same student and are deleted
+  when another account logs in.
 - **Courses and lessons:** the enrolled courses and their lessons come from the
   API and are stored in a local database. Stored data shows at once and updates
   in the background.
@@ -16,6 +19,10 @@ downloaded and watched offline.
 - **Video:** plays the adaptive (HLS) stream and falls back to the MP4 file.
   When the connection returns after an error, the video reloads by itself from
   the same position.
+- **Reading lessons:** the text is stored with the lesson and also opens offline.
+  Markdown headings, bullets and bold text are supported; links and pictures
+  are not.
+- **Course pictures:** downloaded once and kept on the device.
 - **Downloads:** videos are saved as files and play without internet. A download
   that loses its connection continues from the bytes it already has, also after
   the app was closed.
@@ -27,13 +34,9 @@ downloaded and watched offline.
 - Progress is saved on the device but not sent to the server. Changes wait in a
   local queue (`OutboxMutations`); the files in `lib/core/sync` are a start and
   are not used yet.
-- There is no logout.
-- Lessons that are not a video, such as reading lessons, have no screen of
-  their own.
 - Downloads run only while the app is running. Android may stop them in the
   background; they continue when the app is opened again.
 - Downloads also use mobile data. There is no "Wi-Fi only" setting.
-- Courses show a placeholder instead of their own picture.
 - Token refresh is covered by tests with a fake server, but has not been
   confirmed against the real one.
 

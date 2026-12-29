@@ -5,6 +5,7 @@ class Courses extends Table {
   TextColumn get id => text()();
   TextColumn get title => text()();
   TextColumn get description => text()();
+  TextColumn get thumbnailUrl => text().nullable()();
   IntColumn get sortOrder => integer()();
 
   @override
@@ -19,6 +20,13 @@ class Lessons extends Table {
   TextColumn get title => text()();
   IntColumn get durationSeconds => integer()();
   IntColumn get sizeMb => integer()();
+
+  /// `video`, `audio` or `article`. Null until the first refresh after an
+  /// update from schema version 1.
+  TextColumn get type => text().nullable()();
+
+  /// The text of an article.
+  TextColumn get content => text().nullable()();
   IntColumn get sortOrder => integer()();
 
   @override

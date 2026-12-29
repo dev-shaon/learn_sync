@@ -71,7 +71,7 @@ class CourseDetailsScreen extends ConsumerWidget {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
             children: [
-              const CourseThumbnail(),
+              CourseThumbnail(url: course.thumbnailUrl),
               const SizedBox(height: 16),
               Text(course.title, style: theme.textTheme.headlineSmall),
               const SizedBox(height: 8),

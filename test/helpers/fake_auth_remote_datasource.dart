@@ -26,6 +26,15 @@ class FakeAuthRemoteDataSource implements AuthRemoteDataSource {
     return 'token-1';
   }
 
+  int logouts = 0;
+  Object? logoutError;
+
+  @override
+  Future<void> logout() async {
+    logouts++;
+    if (logoutError case final error?) throw error;
+  }
+
   @override
   Future<UserProfile> getProfile() async {
     if (profileError case final error?) throw error;

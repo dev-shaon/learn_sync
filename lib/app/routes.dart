@@ -3,6 +3,7 @@ abstract final class AppRoutes {
   static const home = '/home';
   static const courses = '/courses';
   static const downloads = '/downloads';
+  static const profile = '/profile';
 
   static String course(String courseId) => '$courses/$courseId';
 

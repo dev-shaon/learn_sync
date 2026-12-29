@@ -6,11 +6,13 @@ class Course {
     required this.title,
     required this.description,
     required this.lessons,
+    this.thumbnailUrl,
   });
 
   final String id;
   final String title;
   final String description;
+  final String? thumbnailUrl;
   final List<Lesson> lessons;
 
   int get completedCount => lessons.where((l) => l.isCompleted).length;
@@ -38,6 +40,7 @@ class Course {
       id: id,
       title: title,
       description: description,
+      thumbnailUrl: thumbnailUrl,
       lessons: lessons ?? this.lessons,
     );
   }

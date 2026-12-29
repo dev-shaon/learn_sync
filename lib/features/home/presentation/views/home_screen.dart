@@ -37,9 +37,13 @@ class HomeScreen extends ConsumerWidget {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(24),
               children: [
-                _ProfileHeader(
-                  profileAsync: profileAsync,
-                  onRetry: () => ref.invalidate(userProfileProvider),
+                InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () => context.push(AppRoutes.profile),
+                  child: _ProfileHeader(
+                    profileAsync: profileAsync,
+                    onRetry: () => ref.invalidate(userProfileProvider),
+                  ),
                 ),
                 const SavedChangesPill(),
                 const SizedBox(height: 8),
@@ -123,7 +127,7 @@ class _ContinueLearningCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const CourseThumbnail(),
+            CourseThumbnail(url: course.thumbnailUrl),
             const SizedBox(height: 16),
             Text(course.title, style: theme.textTheme.titleMedium),
             const SizedBox(height: 4),
