@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -6,19 +7,23 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:learn_sync/core/network/connectivity_service.dart';
 import 'package:learn_sync/features/courses/domain/entities/lesson.dart';
+import 'package:learn_sync/features/downloads/data/repositories/downloads_repository_impl.dart';
 import 'package:learn_sync/features/player/data/datasources/playback_remote_datasource.dart';
 import 'package:learn_sync/features/player/data/models/playback_model.dart';
 import 'package:learn_sync/features/player/presentation/widgets/lesson_player.dart';
 
+import '../../helpers/fake_downloads_repository.dart';
 import '../../helpers/fake_player.dart';
 
 void main() {
   late FakePlayer player;
+  late FakeDownloadsRepository downloads;
   late StreamController<bool> connection;
   late List<Duration> saved;
 
   setUp(() {
     player = FakePlayer();
+    downloads = FakeDownloadsRepository();
     connection = StreamController<bool>();
     // Not awaited: closing never finishes when no test listened.
     addTearDown(() {
@@ -35,6 +40,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          downloadsRepositoryProvider.overrideWithValue(downloads),
           playbackRemoteDataSourceProvider.overrideWithValue(player),
           videoControllerFactoryProvider.overrideWithValue(player.create),
           isConnectedProvider.overrideWith((ref) => connection.stream),
@@ -186,5 +192,28 @@ void main() {
     player.error = offline;
     await pumpPlayer(tester, textScale: 1.6);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a downloaded lesson plays without internet', (tester) async {
+    downloads.video = File('l1.mp4').absolute;
+    player.error = Exception('offline');
+    await pumpPlayer(tester);
+    await tester.pumpAndSettle();
+    expect(player.requests, 0);
+    expect(player.current.url.isScheme('file'), isTrue);
+    expect(player.current.value.position, const Duration(minutes: 5));
+    expect(find.byTooltip('Play'), findsOneWidget);
+  });
+
+  testWidgets('a broken download falls back to the online video', (
+    tester,
+  ) async {
+    downloads.video = File('l1.mp4').absolute;
+    player.fileFails = true;
+    await pumpPlayer(tester);
+    await tester.pumpAndSettle();
+    expect(player.controllers.first.isDisposed, isTrue);
+    expect(player.current.url.isScheme('https'), isTrue);
+    expect(find.byTooltip('Play'), findsOneWidget);
   });
 }

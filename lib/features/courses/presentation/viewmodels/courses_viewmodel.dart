@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/error/failure.dart';
+import '../../../../core/network/connectivity_service.dart';
+import '../../../downloads/data/repositories/downloads_repository_impl.dart';
 import '../../data/repositories/courses_repository_impl.dart';
 import '../../domain/entities/course.dart';
 import '../../domain/entities/lesson.dart';
@@ -14,7 +16,14 @@ class CoursesViewModel extends StreamNotifier<List<Course>> {
   CoursesRepository get _repository => ref.read(coursesRepositoryProvider);
 
   @override
-  Stream<List<Course>> build() => _load(ref.watch(coursesRepositoryProvider));
+  Stream<List<Course>> build() {
+    ref.listen(isConnectedProvider, (_, next) {
+      if (next.value ?? false) {
+        unawaited(_quietly(ref.read(downloadsRepositoryProvider).resume));
+      }
+    }, fireImmediately: true);
+    return _load(ref.watch(coursesRepositoryProvider));
+  }
 
   /// Stored courses show at once and update in the background. Only a device
   /// without any has to wait for the server.
@@ -57,13 +66,13 @@ class CoursesViewModel extends StreamNotifier<List<Course>> {
   Future<void> setCompleted(String lessonId, {required bool completed}) =>
       _repository.setCompleted(lessonId, completed: completed);
 
-  /// Marks the lesson as downloaded; no file is transferred yet.
+  /// Throws a `Failure` when the video cannot be downloaded.
   Future<void> download(String lessonId) =>
-      _repository.markDownloaded(lessonId);
+      ref.read(downloadsRepositoryProvider).download(lessonId);
 
   /// Cancels a running download or deletes a finished one.
   Future<void> removeDownload(String lessonId) =>
-      _repository.removeDownload(lessonId);
+      ref.read(downloadsRepositoryProvider).remove(lessonId);
 }
 
 final coursesViewModelProvider =

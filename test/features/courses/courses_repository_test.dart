@@ -85,15 +85,6 @@ void main() {
     expect(l1.mutationId, isNot(firstId));
   });
 
-  test('downloads stay on the device and are not queued', () async {
-    await firstLesson();
-    await repository.markDownloaded('l1');
-    expect((await firstLesson()).isDownloaded, isTrue);
-    await repository.removeDownload('l1');
-    expect((await firstLesson()).downloadStatus, DownloadStatus.none);
-    expect(await repository.watchPendingChanges().first, 0);
-  });
-
   test('a change for an unknown lesson is not half saved', () async {
     await firstLesson();
     await expectLater(

@@ -4,11 +4,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:learn_sync/app/app.dart';
 import 'package:learn_sync/app/router.dart';
 import 'package:learn_sync/app/routes.dart';
+import 'package:learn_sync/core/error/failure.dart';
 import 'package:learn_sync/core/storage/token_storage.dart';
 import 'package:learn_sync/features/auth/data/datasources/auth_remote_datasource.dart';
 
 import 'helpers/fake_auth_remote_datasource.dart';
 import 'helpers/fake_courses_remote_datasource.dart';
+import 'helpers/fake_downloads_repository.dart';
 import 'helpers/fake_token_storage.dart';
 import 'helpers/test_overrides.dart';
 
@@ -18,6 +20,8 @@ Future<void> pumpApp(
   Size size = const Size(360, 690),
   double textScale = 1,
   FakeCoursesRemoteDataSource? coursesRemote,
+  FakeDownloadsRepository? downloads,
+  bool isConnected = true,
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
@@ -27,7 +31,11 @@ Future<void> pumpApp(
 
   final container = ProviderContainer.test(
     overrides: [
-      ...testDeviceOverrides(coursesRemote: coursesRemote),
+      ...testDeviceOverrides(
+        coursesRemote: coursesRemote,
+        downloads: downloads,
+        isConnected: isConnected,
+      ),
       // Screens other than login need a signed-in student.
       tokenStorageProvider.overrideWithValue(
         FakeTokenStorage(at == null ? null : 'token-1'),
@@ -135,6 +143,34 @@ void main() {
     await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
     expect(find.byTooltip('Download Work, energy and power'), findsOneWidget);
+  });
+
+  testWidgets('a failed download is explained', (tester) async {
+    final downloads = FakeDownloadsRepository()
+      ..error = const Failure(FailureType.forbidden, 'No access.');
+    await pumpApp(
+      tester,
+      at: AppRoutes.course('physics'),
+      size: const Size(400, 1600),
+      downloads: downloads,
+    );
+    expect(downloads.resumes, 1);
+    await tester.tap(find.byIcon(Icons.download_outlined).first);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('was not downloaded. No access.'), findsOne);
+  });
+
+  testWidgets('an unfinished download waits for internet', (tester) async {
+    final downloads = FakeDownloadsRepository();
+    await pumpApp(
+      tester,
+      at: AppRoutes.course('physics'),
+      size: const Size(400, 1600),
+      downloads: downloads,
+      isConnected: false,
+    );
+    expect(find.text('Waiting for internet • 45%'), findsOneWidget);
+    expect(downloads.resumes, 0);
   });
 
   testWidgets('player controls keep position and completion', (tester) async {

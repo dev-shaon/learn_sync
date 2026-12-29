@@ -12,6 +12,7 @@ class LessonTile extends StatelessWidget {
     required this.onDownload,
     required this.onCancelDownload,
     required this.onDeleteDownload,
+    this.isOffline = false,
   });
 
   final int number;
@@ -20,6 +21,7 @@ class LessonTile extends StatelessWidget {
   final VoidCallback onDownload;
   final VoidCallback onCancelDownload;
   final VoidCallback onDeleteDownload;
+  final bool isOffline;
 
   @override
   Widget build(BuildContext context) {
@@ -42,6 +44,8 @@ class LessonTile extends StatelessWidget {
             ),
       title: Text(lesson.title),
       subtitle: Text(switch (lesson.downloadStatus) {
+        DownloadStatus.downloading when isOffline =>
+          'Waiting for internet • ${formatPercent(lesson.downloadProgress)}',
         DownloadStatus.downloading =>
           'Downloading ${formatPercent(lesson.downloadProgress)}',
         DownloadStatus.downloaded => '$duration • Downloaded',

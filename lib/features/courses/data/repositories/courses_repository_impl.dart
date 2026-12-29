@@ -164,18 +164,6 @@ class CoursesRepositoryImpl implements CoursesRepository {
         ),
       );
 
-  @override
-  Future<void> markDownloaded(String lessonId) => _db
-      .into(_db.downloads)
-      .insertOnConflictUpdate(
-        DownloadsCompanion.insert(lessonId: lessonId, isComplete: true),
-      );
-
-  @override
-  Future<void> removeDownload(String lessonId) => (_db.delete(
-    _db.downloads,
-  )..where((d) => d.lessonId.equals(lessonId))).go();
-
   /// Saves progress and queues it for syncing together, so one can never be
   /// stored without the other.
   Future<void> _saveProgress(LessonProgressCompanion change) {

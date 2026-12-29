@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -9,6 +10,7 @@ import '../../../../core/error/api_error_mapper.dart';
 import '../../../../core/network/connectivity_service.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../courses/domain/entities/lesson.dart';
+import '../../../downloads/data/repositories/downloads_repository_impl.dart';
 import '../../data/datasources/playback_remote_datasource.dart';
 
 typedef VideoControllerFactory = VideoPlayerController Function(
@@ -19,8 +21,9 @@ typedef VideoControllerFactory = VideoPlayerController Function(
 /// Replaced in tests, which have no video support.
 final videoControllerFactoryProvider = Provider<VideoControllerFactory>(
   (ref) =>
-      (url, {format}) =>
-          VideoPlayerController.networkUrl(url, formatHint: format),
+      (url, {format}) => url.isScheme('file')
+      ? VideoPlayerController.file(File.fromUri(url))
+      : VideoPlayerController.networkUrl(url, formatHint: format),
 );
 
 /// Plays a lesson from where the student stopped. The position is saved while
@@ -94,15 +97,8 @@ class _LessonPlayerState extends ConsumerState<LessonPlayer>
     scheduleMicrotask(() => previous?.dispose());
 
     try {
-      final playback = await ref
-          .read(playbackRemoteDataSourceProvider)
-          .getPlayback(widget.lesson.id);
-      if (loadId != _loadId) return;
-      _urlExpiresAt = playback.urlExpiresAt;
-      // This device knows best, unless the lesson was only watched elsewhere.
-      if (_position == Duration.zero) _position = playback.resumeAt;
-
-      final controller = await _open(playback.hlsUrl, playback.url);
+      final controller = await _openDownload() ?? await _openOnline(loadId);
+      if (controller == null) return;
       if (loadId != _loadId) return unawaited(controller.dispose());
       if (_position > controller.value.duration) {
         _position = controller.value.duration;
@@ -123,6 +119,36 @@ class _LessonPlayerState extends ConsumerState<LessonPlayer>
             : 'Could not play this video. Please try again.',
       );
     }
+  }
+
+  /// Plays the downloaded file, which needs no internet. Null without one.
+  Future<VideoPlayerController?> _openDownload() async {
+    final create = ref.read(videoControllerFactoryProvider);
+    try {
+      final video = await ref
+          .read(downloadsRepositoryProvider)
+          .downloadedVideo(widget.lesson.id);
+      if (video == null) return null;
+      final controller = await _initialize(create(video.uri));
+      _urlExpiresAt = null;
+      return controller;
+    } catch (_) {
+      // The online version may still play.
+      return null;
+    }
+  }
+
+  /// Null when a newer load replaced this one.
+  Future<VideoPlayerController?> _openOnline(int loadId) async {
+    if (loadId != _loadId) return null;
+    final playback = await ref
+        .read(playbackRemoteDataSourceProvider)
+        .getPlayback(widget.lesson.id);
+    if (loadId != _loadId) return null;
+    _urlExpiresAt = playback.urlExpiresAt;
+    // This device knows best, unless the lesson was only watched elsewhere.
+    if (_position == Duration.zero) _position = playback.resumeAt;
+    return _open(playback.hlsUrl, playback.url);
   }
 
   /// Prefers the adaptive version and falls back to the whole file.
