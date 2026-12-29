@@ -61,8 +61,10 @@ Trade-offs:
 
 ## What is not done
 
-- Progress sync covers the position and completion of lessons. Notes and
-  bookmarks are not in the app.
+- "Mark as completed" is kept on the device, but the server does not store it
+  from the sync request yet. After a reinstall or on another device the lesson
+  can show as not completed. The video position does sync.
+- Notes and bookmarks are not in the app.
 - A full sync reads all changes again at every start instead of remembering the
   last cursor.
 - Downloads run only while the app is running. Android may stop them in the
