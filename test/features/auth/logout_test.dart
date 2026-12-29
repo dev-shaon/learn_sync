@@ -12,6 +12,7 @@ import 'package:learn_sync/features/auth/data/repositories/auth_repository_impl.
 import '../../helpers/fake_auth_remote_datasource.dart';
 import '../../helpers/fake_downloads_repository.dart';
 import '../../helpers/fake_profile_storage.dart';
+import '../../helpers/fake_sync_service.dart';
 import '../../helpers/fake_token_storage.dart';
 import '../../helpers/test_overrides.dart';
 
@@ -21,6 +22,7 @@ void main() {
   late FakeTokenStorage token;
   late FakeProfileStorage profile;
   late FakeDownloadsRepository downloads;
+  late FakeSyncService sync;
 
   ProviderContainer createContainer() => ProviderContainer.test(
     overrides: [
@@ -28,6 +30,7 @@ void main() {
         database: db,
         profileStorage: profile,
         downloads: downloads,
+        sync: sync,
       ),
       authRemoteDataSourceProvider.overrideWithValue(remote),
       tokenStorageProvider.overrideWithValue(token),
@@ -41,6 +44,7 @@ void main() {
     token = FakeTokenStorage('token-1');
     profile = FakeProfileStorage();
     downloads = FakeDownloadsRepository(db);
+    sync = FakeSyncService();
   });
 
   Future<void> openProfile(WidgetTester tester) async {
@@ -87,8 +91,10 @@ void main() {
     expect(token.token, isNull);
     expect(remote.logouts, 1);
     expect(downloads.pauses, 1);
+    expect(sync.finishes, 1);
 
     final resumes = downloads.resumes;
+    final syncs = sync.syncs;
     await tester.enterText(
       find.byType(TextFormField).first,
       'Student@example.com',
@@ -98,6 +104,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Hello, Sample Student'), findsOneWidget);
     expect(downloads.resumes, resumes + 1);
+    expect(sync.syncs, syncs + 1);
   });
 
   testWidgets('logout works without internet', (tester) async {

@@ -4,6 +4,7 @@ import '../../../../core/error/api_error_mapper.dart';
 import '../../../../core/error/failure.dart';
 import '../../../../core/storage/profile_storage.dart';
 import '../../../../core/storage/token_storage.dart';
+import '../../../../core/sync/sync_service.dart';
 import '../../../courses/data/repositories/courses_repository_impl.dart';
 import '../../../downloads/data/repositories/downloads_repository_impl.dart';
 import '../../domain/repositories/auth_repository.dart';
@@ -107,6 +108,7 @@ final logoutUseCaseProvider = Provider<LogoutUseCase>(
   (ref) => LogoutUseCase(
     ref.watch(authRepositoryProvider),
     ref.watch(downloadsRepositoryProvider),
+    ref.watch(syncServiceProvider),
   ),
 );
 

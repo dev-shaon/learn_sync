@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:learn_sync/core/database/app_database.dart';
 import 'package:learn_sync/core/network/connectivity_service.dart';
 import 'package:learn_sync/core/storage/profile_storage.dart';
+import 'package:learn_sync/core/sync/sync_service.dart';
 import 'package:learn_sync/features/courses/data/repositories/courses_repository_impl.dart';
 import 'package:learn_sync/features/courses/data/sample/sample_data.dart';
 import 'package:learn_sync/features/courses/domain/entities/course.dart';
@@ -16,6 +17,7 @@ import 'fake_courses_remote_datasource.dart';
 import 'fake_downloads_repository.dart';
 import 'fake_player.dart';
 import 'fake_profile_storage.dart';
+import 'fake_sync_service.dart';
 
 AppDatabase createTestDatabase() => AppDatabase(
   DatabaseConnection(
@@ -34,6 +36,7 @@ List<Override> testDeviceOverrides({
   FakeProfileStorage? profileStorage,
   FakePlayer? player,
   FakeDownloadsRepository? downloads,
+  FakeSyncService? sync,
   List<Course> storedCourses = sampleCourses,
 }) {
   final db = database ?? createTestDatabase();
@@ -51,6 +54,7 @@ List<Override> testDeviceOverrides({
         initialCourses: storedCourses,
       ),
     ),
+    syncServiceProvider.overrideWithValue(sync ?? FakeSyncService()),
     downloadsRepositoryProvider.overrideWithValue(
       downloads ?? FakeDownloadsRepository(db),
     ),

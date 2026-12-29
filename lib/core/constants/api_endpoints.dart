@@ -10,4 +10,5 @@ abstract final class ApiEndpoints {
   static String lessonPlayback(String lessonId) =>
       '/lessons/$lessonId/playback';
   static const syncPull = '/sync/pull?limit=200';
+  static const syncPush = '/sync/push';
 }

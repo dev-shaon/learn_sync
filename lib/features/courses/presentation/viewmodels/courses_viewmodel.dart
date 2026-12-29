@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/error/failure.dart';
 import '../../../../core/network/connectivity_service.dart';
+import '../../../../core/sync/sync_service.dart';
 import '../../../downloads/data/repositories/downloads_repository_impl.dart';
 import '../../data/repositories/courses_repository_impl.dart';
 import '../../domain/entities/course.dart';
@@ -20,6 +21,7 @@ class CoursesViewModel extends StreamNotifier<List<Course>> {
     ref.listen(isConnectedProvider, (_, next) {
       if (next.value ?? false) {
         unawaited(_quietly(ref.read(downloadsRepositoryProvider).resume));
+        unawaited(_quietly(ref.read(syncServiceProvider).push));
       }
     }, fireImmediately: true);
     return _load(ref.watch(coursesRepositoryProvider));
@@ -29,10 +31,10 @@ class CoursesViewModel extends StreamNotifier<List<Course>> {
   /// without any has to wait for the server.
   Stream<List<Course>> _load(CoursesRepository repository) async* {
     if (await repository.hasStoredCourses()) {
-      unawaited(_quietly(() => _refreshAll(repository)));
+      unawaited(_quietly(() => _refreshAll(repository)).then((_) => _sync()));
     } else {
       await repository.refreshCourses();
-      unawaited(_quietly(repository.refreshAllLessons));
+      unawaited(_quietly(repository.refreshAllLessons).then((_) => _sync()));
     }
     yield* repository.watchCourses();
   }
@@ -40,6 +42,12 @@ class CoursesViewModel extends StreamNotifier<List<Course>> {
   Future<void> _refreshAll(CoursesRepository repository) async {
     await repository.refreshCourses();
     await repository.refreshAllLessons();
+  }
+
+  /// Needs the lessons, because progress is stored with them.
+  Future<void> _sync() async {
+    if (!ref.mounted) return;
+    await _quietly(ref.read(syncServiceProvider).sync);
   }
 
   Future<void> _quietly(Future<void> Function() refresh) async {
@@ -57,14 +65,19 @@ class CoursesViewModel extends StreamNotifier<List<Course>> {
       await future;
     } else {
       await _refreshAll(_repository);
+      await _sync();
     }
   }
 
-  Future<void> savePosition(String lessonId, Duration position) =>
-      _repository.savePosition(lessonId, position);
+  Future<void> savePosition(String lessonId, Duration position) async {
+    await _repository.savePosition(lessonId, position);
+    if (ref.mounted) ref.read(syncServiceProvider).schedulePush();
+  }
 
-  Future<void> setCompleted(String lessonId, {required bool completed}) =>
-      _repository.setCompleted(lessonId, completed: completed);
+  Future<void> setCompleted(String lessonId, {required bool completed}) async {
+    await _repository.setCompleted(lessonId, completed: completed);
+    if (ref.mounted) unawaited(_quietly(ref.read(syncServiceProvider).push));
+  }
 
   /// Throws a `Failure` when the video cannot be downloaded.
   Future<void> download(String lessonId) =>

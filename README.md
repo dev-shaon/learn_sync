@@ -4,6 +4,32 @@ A Flutter app for students with an unstable internet connection. Enrolled
 courses, lessons and progress stay on the device, and lesson videos can be
 downloaded and watched offline.
 
+## The problem and the decisions
+
+The brief describes students with unstable internet who are interrupted, lose
+their progress or cannot reach the lessons they bought. More features would not
+help them, so the work went into making the existing journey dependable: open a
+course, watch a lesson, stop, and continue later.
+
+| Student problem | Decision |
+| --- | --- |
+| The app is useless without internet | The local database is what the screens show. The server only updates it, so a failed request never empties a screen. |
+| Progress gets lost | Progress is written to the device first and sent later. Each change has its own ID and stays in a queue until the server applied it. |
+| Videos stop on a weak connection | Adaptive streaming, a saved position, and an automatic reload when the connection returns. |
+| Lessons cannot be watched offline | Real downloads that continue after a lost connection, one at a time, so the first video is ready sooner. |
+| Errors are confusing | Each failure becomes one short message with a next step. |
+
+Trade-offs:
+
+- **The newest change wins** when two devices disagree. It is simple and matches
+  how the server behaves, but a wrong device clock can pick the wrong one.
+- **Logout keeps the data for the same student,** so an accidental logout costs
+  nothing. Another account on the same phone starts empty.
+- **Downloads run only while the app is open.** A background service would be
+  better, but needs more testing on real devices than the time allowed.
+- **Exam preparation, notes and bookmarks were left out** to get the basics
+  right first.
+
 ## What works
 
 - **Login:** the access token is kept in secure storage and refreshed when it
@@ -16,6 +42,10 @@ downloaded and watched offline.
   in the background.
 - **Progress:** the video position is saved every 5 seconds while playing, and
   on pause, seek and leaving the screen. It is still there after a restart.
+- **Progress sync:** progress waits in a local queue and goes to the server
+  while watching, when the connection returns, at the next start and before a
+  logout. It leaves the queue only after the server applied it. Progress from
+  other devices comes back after a login; the newest change wins.
 - **Video:** plays the adaptive (HLS) stream and falls back to the MP4 file.
   When the connection returns after an error, the video reloads by itself from
   the same position.
@@ -31,9 +61,10 @@ downloaded and watched offline.
 
 ## What is not done
 
-- Progress is saved on the device but not sent to the server. Changes wait in a
-  local queue (`OutboxMutations`); the files in `lib/core/sync` are a start and
-  are not used yet.
+- Progress sync covers the position and completion of lessons. Notes and
+  bookmarks are not in the app.
+- A full sync reads all changes again at every start instead of remembering the
+  last cursor.
 - Downloads run only while the app is running. Android may stop them in the
   background; they continue when the app is opened again.
 - Downloads also use mobile data. There is no "Wi-Fi only" setting.
