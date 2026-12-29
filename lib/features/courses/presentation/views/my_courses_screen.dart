@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/error/failure.dart';
 import '../../../../core/widgets/content_width.dart';
 import '../../../../core/widgets/status_message.dart';
 import '../viewmodels/courses_viewmodel.dart';
@@ -27,7 +28,8 @@ class _MyCoursesScreenState extends ConsumerState<MyCoursesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final courses = ref.watch(coursesViewModelProvider);
+    final coursesAsync = ref.watch(coursesViewModelProvider);
+    final courses = ref.watch(coursesProvider);
     final query = _search.text.trim().toLowerCase();
     final results = courses
         .where((c) => c.title.toLowerCase().contains(query))
@@ -60,7 +62,21 @@ class _MyCoursesScreenState extends ConsumerState<MyCoursesScreen> {
             ),
             Expanded(
               child: CoursesRefresh(
-                child: courses.isEmpty
+                child: coursesAsync.isLoading && !coursesAsync.hasValue
+                    ? const Center(child: CircularProgressIndicator())
+                    : coursesAsync.hasError
+                    ? StatusMessage(
+                        icon: Icons.error_outline,
+                        title: 'Could not load courses',
+                        message: switch (coursesAsync.error) {
+                          Failure(:final message) => message,
+                          _ => 'Something went wrong on this device.',
+                        },
+                        actionLabel: 'Try again',
+                        onAction: () =>
+                            ref.invalidate(coursesViewModelProvider),
+                      )
+                    : courses.isEmpty
                     ? const StatusMessage(
                         icon: Icons.menu_book_outlined,
                         title: 'No courses yet',

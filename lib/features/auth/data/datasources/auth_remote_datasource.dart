@@ -3,16 +3,17 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/network/dio_client.dart';
+import '../models/user_profile.dart';
 
 abstract interface class AuthRemoteDataSource {
   Future<String> login({required String email, required String password});
+  Future<UserProfile> getProfile();
 }
 
 class ApiAuthRemoteDataSource implements AuthRemoteDataSource {
   const ApiAuthRemoteDataSource(this._dio, this._storage);
-
-  static const _loginPath = '/auth/login';
 
   static const _refreshTokenKey = 'refresh_token';
 
@@ -26,7 +27,7 @@ class ApiAuthRemoteDataSource implements AuthRemoteDataSource {
   }) async {
     try {
       final response = await _dio.post<Map<String, dynamic>>(
-        _loginPath,
+        ApiEndpoints.login,
         data: {'email': email, 'password': password},
       );
       final data = response.data?['data'];
@@ -35,7 +36,6 @@ class ApiAuthRemoteDataSource implements AuthRemoteDataSource {
         debugPrint('Login status: ${response.statusCode}');
         debugPrint('Has access token: ${data?['accessToken'] != null}');
         debugPrint('Has refresh token: ${data?['refreshToken'] != null}');
-        
       }
 
       if (data case {
@@ -48,6 +48,32 @@ class ApiAuthRemoteDataSource implements AuthRemoteDataSource {
       throw const FormatException('Unexpected login response');
     } on DioException catch (error) {
       if (kDebugMode) debugPrint('Login failed: ${error.response?.data}');
+      rethrow;
+    }
+  }
+
+  @override
+  Future<UserProfile> getProfile() async {
+    try {
+      final response = await _dio.get<Map<String, dynamic>>(ApiEndpoints.me);
+      if (kDebugMode) {
+        debugPrint('Profile status: ${response.statusCode}');
+      }
+      final body = response.data;
+      final raw = body?['data'] is Map<String, dynamic>
+          ? body!['data'] as Map<String, dynamic>
+          : body;
+      if (raw == null) {
+        throw const FormatException('Unexpected profile response');
+      }
+      return UserProfile.fromJson(raw);
+    } on DioException catch (error) {
+      if (kDebugMode) {
+        debugPrint(
+          'Profile failed (${error.response?.statusCode}): '
+          '${error.response?.data}',
+        );
+      }
       rethrow;
     }
   }

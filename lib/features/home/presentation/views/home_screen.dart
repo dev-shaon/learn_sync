@@ -3,14 +3,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/routes.dart';
+import '../../../../core/error/failure.dart';
 import '../../../../core/widgets/content_width.dart';
 import '../../../../core/widgets/section_header.dart';
+import '../../../../core/widgets/shimmer.dart';
+import '../../../auth/data/models/user_profile.dart';
+import '../../../auth/data/repositories/auth_repository_impl.dart';
 import '../../../courses/domain/entities/course.dart';
 import '../../../courses/presentation/viewmodels/courses_viewmodel.dart';
 import '../../../courses/presentation/widgets/course_card.dart';
 import '../../../courses/presentation/widgets/course_progress.dart';
 import '../../../courses/presentation/widgets/course_thumbnail.dart';
 import '../../../courses/presentation/widgets/courses_refresh.dart';
+import '../widgets/saved_changes_pill.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -18,8 +23,9 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final name = ref.watch(studentNameProvider);
-    final courses = ref.watch(coursesViewModelProvider);
+    final profileAsync = ref.watch(userProfileProvider);
+    final coursesAsync = ref.watch(coursesViewModelProvider);
+    final courses = ref.watch(coursesProvider);
     final downloadCount = ref.watch(downloadedLessonsProvider).length;
     final current = courses.where((c) => c.isInProgress).firstOrNull;
 
@@ -31,8 +37,12 @@ class HomeScreen extends ConsumerWidget {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(24),
               children: [
-                Text('Hello, $name', style: theme.textTheme.headlineMedium),
-                const SizedBox(height: 4),
+                _ProfileHeader(
+                  profileAsync: profileAsync,
+                  onRetry: () => ref.invalidate(userProfileProvider),
+                ),
+                const SavedChangesPill(),
+                const SizedBox(height: 8),
                 Text(
                   'Ready to continue learning?',
                   style: theme.textTheme.bodyLarge?.copyWith(
@@ -66,7 +76,24 @@ class HomeScreen extends ConsumerWidget {
                   actionLabel: 'See all',
                   onAction: () => context.go(AppRoutes.courses),
                 ),
-                if (courses.isEmpty)
+                if (coursesAsync.isLoading && !coursesAsync.hasValue)
+                  const Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else if (coursesAsync.hasError) ...[
+                  Text(switch (coursesAsync.error) {
+                    Failure(:final message) => message,
+                    _ => 'Could not load your courses.',
+                  }),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton(
+                      onPressed: () => ref.invalidate(coursesViewModelProvider),
+                      child: const Text('Try again'),
+                    ),
+                  ),
+                ] else if (coursesAsync.hasValue && courses.isEmpty)
                   const Text('Courses you purchase will appear here.'),
                 for (final course in courses.take(3))
                   CourseCard(course: course),
@@ -112,6 +139,162 @@ class _ContinueLearningCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _ProfileHeader extends StatelessWidget {
+  const _ProfileHeader({required this.profileAsync, required this.onRetry});
+
+  final AsyncValue<UserProfile> profileAsync;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return profileAsync.when(
+      data: (profile) {
+        final initial = profile.name.trim().isEmpty
+            ? '?'
+            : profile.name.trim()[0].toUpperCase();
+
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            CircleAvatar(
+              radius: 24,
+              child: Text(initial, style: theme.textTheme.titleLarge),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Hello, ${profile.name}',
+                    style: theme.textTheme.headlineSmall,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    profile.email,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      _ProfileBadge(label: profile.role),
+                      _ProfileBadge(
+                        label: profile.isActive ? 'Active' : 'Inactive',
+                        isHighlighted: profile.isActive,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+      loading: () => const _ProfileHeaderShimmer(),
+      error: (error, _) {
+        final message = error is Failure
+            ? error.message
+            : 'Could not load profile.';
+        return Row(
+          children: [
+            const CircleAvatar(radius: 24, child: Icon(Icons.person_outline)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Hello, Student', style: theme.textTheme.headlineSmall),
+                  Text(
+                    message,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.error,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              tooltip: 'Retry loading profile',
+              icon: const Icon(Icons.refresh),
+              onPressed: onRetry,
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _ProfileBadge extends StatelessWidget {
+  const _ProfileBadge({required this.label, this.isHighlighted = false});
+
+  final String label;
+  final bool isHighlighted;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: isHighlighted
+            ? colors.primaryContainer
+            : colors.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: isHighlighted
+              ? colors.onPrimaryContainer
+              : colors.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+}
+
+class _ProfileHeaderShimmer extends StatelessWidget {
+  const _ProfileHeaderShimmer();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Shimmer(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ShimmerBox(width: 48, height: 48, radius: 24),
+          SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ShimmerBox(width: 180, height: 22),
+                SizedBox(height: 6),
+                ShimmerBox(width: 210, height: 14),
+                SizedBox(height: 8),
+                Row(
+                  children: [
+                    ShimmerBox(width: 64, height: 20, radius: 12),
+                    SizedBox(width: 8),
+                    ShimmerBox(width: 56, height: 20, radius: 12),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

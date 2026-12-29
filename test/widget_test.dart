@@ -8,13 +8,16 @@ import 'package:learn_sync/core/storage/token_storage.dart';
 import 'package:learn_sync/features/auth/data/datasources/auth_remote_datasource.dart';
 
 import 'helpers/fake_auth_remote_datasource.dart';
+import 'helpers/fake_courses_remote_datasource.dart';
 import 'helpers/fake_token_storage.dart';
+import 'helpers/test_overrides.dart';
 
 Future<void> pumpApp(
   WidgetTester tester, {
   String? at,
   Size size = const Size(360, 690),
   double textScale = 1,
+  FakeCoursesRemoteDataSource? coursesRemote,
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
@@ -24,6 +27,7 @@ Future<void> pumpApp(
 
   final container = ProviderContainer.test(
     overrides: [
+      ...testDeviceOverrides(coursesRemote: coursesRemote),
       // Screens other than login need a signed-in student.
       tokenStorageProvider.overrideWithValue(
         FakeTokenStorage(at == null ? null : 'token-1'),
