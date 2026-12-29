@@ -15,6 +15,7 @@ import '../../../courses/presentation/widgets/course_card.dart';
 import '../../../courses/presentation/widgets/course_progress.dart';
 import '../../../courses/presentation/widgets/course_thumbnail.dart';
 import '../../../courses/presentation/widgets/courses_refresh.dart';
+import '../widgets/home_shimmer.dart';
 import '../widgets/saved_changes_pill.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -27,6 +28,7 @@ class HomeScreen extends ConsumerWidget {
     final coursesAsync = ref.watch(coursesViewModelProvider);
     final courses = ref.watch(coursesProvider);
     final downloadCount = ref.watch(downloadedLessonsProvider).length;
+    final isFirstLoad = coursesAsync.isLoading && !coursesAsync.hasValue;
     final current = courses.where((c) => c.isInProgress).firstOrNull;
 
     return Scaffold(
@@ -47,60 +49,60 @@ class HomeScreen extends ConsumerWidget {
                 ),
                 const SavedChangesPill(),
                 const SizedBox(height: 8),
-                Text(
-                  'Ready to continue learning?',
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+                if (isFirstLoad)
+                  const HomeShimmer()
+                else ...[
+                  Text(
+                    'Ready to continue learning?',
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 24),
-                if (current != null) ...[
-                  const SectionHeader(title: 'Continue Learning'),
-                  _ContinueLearningCard(course: current),
+                  const SizedBox(height: 24),
+                  if (current != null) ...[
+                    const SectionHeader(title: 'Continue Learning'),
+                    _ContinueLearningCard(course: current),
+                    const SizedBox(height: 16),
+                  ],
+                  Card.outlined(
+                    margin: EdgeInsets.zero,
+                    clipBehavior: Clip.antiAlias,
+                    child: ListTile(
+                      leading: const Icon(Icons.download_done),
+                      title: const Text('Downloaded Videos'),
+                      subtitle: Text(
+                        downloadCount == 1
+                            ? '1 video available offline'
+                            : '$downloadCount videos available offline',
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => context.go(AppRoutes.downloads),
+                    ),
+                  ),
                   const SizedBox(height: 16),
+                  SectionHeader(
+                    title: 'My Courses',
+                    actionLabel: 'See all',
+                    onAction: () => context.go(AppRoutes.courses),
+                  ),
+                  if (coursesAsync.hasError) ...[
+                    Text(switch (coursesAsync.error) {
+                      Failure(:final message) => message,
+                      _ => 'Could not load your courses.',
+                    }),
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton(
+                        onPressed: () =>
+                            ref.invalidate(coursesViewModelProvider),
+                        child: const Text('Try again'),
+                      ),
+                    ),
+                  ] else if (coursesAsync.hasValue && courses.isEmpty)
+                    const Text('Courses you purchase will appear here.'),
+                  for (final course in courses.take(3))
+                    CourseCard(course: course),
                 ],
-                Card.outlined(
-                  margin: EdgeInsets.zero,
-                  clipBehavior: Clip.antiAlias,
-                  child: ListTile(
-                    leading: const Icon(Icons.download_done),
-                    title: const Text('Downloaded Videos'),
-                    subtitle: Text(
-                      downloadCount == 1
-                          ? '1 video available offline'
-                          : '$downloadCount videos available offline',
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => context.go(AppRoutes.downloads),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                SectionHeader(
-                  title: 'My Courses',
-                  actionLabel: 'See all',
-                  onAction: () => context.go(AppRoutes.courses),
-                ),
-                if (coursesAsync.isLoading && !coursesAsync.hasValue)
-                  const Padding(
-                    padding: EdgeInsets.all(24),
-                    child: Center(child: CircularProgressIndicator()),
-                  )
-                else if (coursesAsync.hasError) ...[
-                  Text(switch (coursesAsync.error) {
-                    Failure(:final message) => message,
-                    _ => 'Could not load your courses.',
-                  }),
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: TextButton(
-                      onPressed: () => ref.invalidate(coursesViewModelProvider),
-                      child: const Text('Try again'),
-                    ),
-                  ),
-                ] else if (coursesAsync.hasValue && courses.isEmpty)
-                  const Text('Courses you purchase will appear here.'),
-                for (final course in courses.take(3))
-                  CourseCard(course: course),
               ],
             ),
           ),

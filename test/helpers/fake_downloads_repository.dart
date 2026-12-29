@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:learn_sync/core/database/app_database.dart';
 import 'package:learn_sync/features/downloads/domain/repositories/downloads_repository.dart';
 
-/// Finishes every download at once, without a file or network.
 class FakeDownloadsRepository implements DownloadsRepository {
   FakeDownloadsRepository([this._db]);
 

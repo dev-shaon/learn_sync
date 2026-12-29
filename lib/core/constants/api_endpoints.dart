@@ -9,6 +9,8 @@ abstract final class ApiEndpoints {
   static String courseLessons(String courseId) => '/courses/$courseId/lessons';
   static String lessonPlayback(String lessonId) =>
       '/lessons/$lessonId/playback';
+  static String lessonProgress(String lessonId) =>
+      '/lessons/$lessonId/progress';
   static const syncPull = '/sync/pull?limit=200';
   static const syncPush = '/sync/push';
 }

@@ -22,12 +22,10 @@ import 'fake_sync_service.dart';
 AppDatabase createTestDatabase() => AppDatabase(
   DatabaseConnection(
     NativeDatabase.memory(),
-    // Otherwise closing a query leaves a timer that fails widget tests.
     closeStreamsSynchronously: true,
   ),
 );
 
-/// Replaces the device's database, network status and courses API in app
 /// tests. The database starts with [storedCourses].
 List<Override> testDeviceOverrides({
   AppDatabase? database,

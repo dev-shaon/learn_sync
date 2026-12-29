@@ -44,7 +44,9 @@ Trade-offs:
   on pause, seek and leaving the screen. It is still there after a restart.
 - **Progress sync:** progress waits in a local queue and goes to the server
   while watching, when the connection returns, at the next start and before a
-  logout. It leaves the queue only after the server applied it. Progress from
+  logout. It leaves the queue only after the server applied it. The sync request
+  stores only the position, so "Mark as completed" is sent with the lesson
+  progress request, unless the server already has something newer. Progress from
   other devices comes back after a login; the newest change wins.
 - **Video:** plays the adaptive (HLS) stream and falls back to the MP4 file.
   When the connection returns after an error, the video reloads by itself from
@@ -61,9 +63,6 @@ Trade-offs:
 
 ## What is not done
 
-- "Mark as completed" is kept on the device, but the server does not store it
-  from the sync request yet. After a reinstall or on another device the lesson
-  can show as not completed. The video position does sync.
 - Notes and bookmarks are not in the app.
 - A full sync reads all changes again at every start instead of remembering the
   last cursor.

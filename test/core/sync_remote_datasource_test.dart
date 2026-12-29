@@ -19,8 +19,11 @@ class _SyncAdapter implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     requests.add(options);
+    final answer = answers[requests.length - 1];
+    if (answer is int) return ResponseBody.fromString('', answer);
+    if (answer is DioException) throw answer;
     return ResponseBody.fromString(
-      jsonEncode({'success': true, 'data': answers[requests.length - 1]}),
+      jsonEncode({'success': true, 'data': answer}),
       200,
       headers: {
         Headers.contentTypeHeader: [Headers.jsonContentType],
@@ -110,7 +113,7 @@ void main() {
       },
     ]);
     final result = await source.pushProgress([
-      for (final (id, isCompleted) in [('m1', false), ('m2', true)])
+      for (final (id, isCompleted) in [('m1', true), ('m2', true)])
         OutboxRow(
           mutationId: id,
           lessonId: 'l-$id',
@@ -122,14 +125,13 @@ void main() {
     expect(adapter.requests.single.uri.path, '/v1/sync/push');
     expect(adapter.requests.single.data, {
       'mutations': [
-        for (final (id, status) in [('m1', 'in_progress'), ('m2', 'completed')])
+        for (final id in ['m1', 'm2'])
           {
             'mutationId': id,
             'type': 'progress.upsert',
             'data': {
               'lessonId': 'l-$id',
               'positionSeconds': 12,
-              'status': status,
               'clientUpdatedAt': '2026-01-01T10:00:00.000Z',
             },
           },
@@ -137,5 +139,106 @@ void main() {
     });
     expect(result.applied, {'m1'});
     expect(result.records.single.positionSeconds, 9);
+  });
+
+  group('completion', () {
+    final changedAt = DateTime.utc(2026, 1, 1, 10);
+
+    OutboxRow change(String id, {bool isCompleted = true}) => OutboxRow(
+      mutationId: id,
+      lessonId: 'l-$id',
+      positionSeconds: 12,
+      isCompleted: isCompleted,
+      changedAt: changedAt,
+    );
+
+    Map<String, Object> pushed(
+      List<String> ids, {
+      String status = 'in_progress',
+      DateTime? updatedAt,
+    }) => {
+      'results': [
+        for (final id in ids)
+          {
+            'mutationId': id,
+            'status': 'applied',
+            'record': {
+              ..._record,
+              'lessonId': 'l-$id',
+              'status': status,
+              'clientUpdatedAt': (updatedAt ?? changedAt).toIso8601String(),
+            },
+          },
+      ],
+    };
+
+    test('is saved when the server does not have it', () async {
+      final (source, adapter) = create([
+        pushed(['m1']),
+        _record,
+      ]);
+      final result = await source.pushProgress([change('m1')]);
+      expect(adapter.requests.last.method, 'PUT');
+      expect(adapter.requests.last.uri.path, '/v1/lessons/l-m1/progress');
+      expect(adapter.requests.last.data, {
+        'positionSeconds': 12,
+        'completed': true,
+      });
+      expect(result.applied, {'m1'});
+    });
+
+    test('can be taken back', () async {
+      final (source, adapter) = create([
+        pushed(['m1'], status: 'completed'),
+        _record,
+      ]);
+      await source.pushProgress([change('m1', isCompleted: false)]);
+      expect(adapter.requests.last.data, {
+        'positionSeconds': 12,
+        'completed': false,
+      });
+    });
+
+    test('is not sent when nothing changed', () async {
+      final (source, adapter) = create([
+        pushed(['m1']),
+      ]);
+      await source.pushProgress([change('m1', isCompleted: false)]);
+      expect(adapter.requests, hasLength(1));
+    });
+
+    test('does not replace newer progress from another device', () async {
+      final (source, adapter) = create([
+        pushed(['m1'], updatedAt: changedAt.add(const Duration(hours: 1))),
+      ]);
+      final result = await source.pushProgress([change('m1')]);
+      expect(adapter.requests, hasLength(1));
+      expect(result.applied, {'m1'});
+      expect(result.records.single.isCompleted, isFalse);
+    });
+
+    test('stays in the queue when refused, others are saved', () async {
+      final (source, _) = create([
+        pushed(['m1', 'm2']),
+        403,
+        _record,
+      ]);
+      final result = await source.pushProgress([change('m1'), change('m2')]);
+      expect(result.applied, {'m2'});
+    });
+
+    test('stays in the queue when the connection is lost', () async {
+      final (source, _) = create([
+        pushed(['m1']),
+        DioException.connectionError(
+          requestOptions: RequestOptions(),
+          reason: 'offline',
+        ),
+      ]);
+      await expectLater(
+        source.pushProgress([change('m1')]),
+        throwsA(isA<DioException>()),
+      );
+    });
   });
 }
