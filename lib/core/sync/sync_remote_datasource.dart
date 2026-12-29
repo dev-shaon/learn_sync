@@ -68,9 +68,6 @@ class ApiSyncRemoteDataSource implements SyncRemoteDataSource {
               'data': {
                 'lessonId': change.lessonId,
                 'positionSeconds': change.positionSeconds,
-                'status': change.isCompleted
-                    ? ProgressRecord.completed
-                    : ProgressRecord.inProgress,
                 'clientUpdatedAt': change.changedAt.toUtc().toIso8601String(),
               },
             },
@@ -78,6 +75,7 @@ class ApiSyncRemoteDataSource implements SyncRemoteDataSource {
       },
     );
     if (response.data case {'data': {'results': final List<dynamic> results}}) {
+      final sent = {for (final change in changes) change.mutationId: change};
       final applied = <String>{};
       final records = <ProgressRecord>[];
       for (final result in results) {
@@ -85,15 +83,48 @@ class ApiSyncRemoteDataSource implements SyncRemoteDataSource {
           'mutationId': final String mutationId,
           'status': 'applied',
         }) {
-          applied.add(mutationId);
-          if (result['record'] case final Map<String, dynamic> record) {
-            records.add(ProgressRecord.fromJson(record));
+          final record = switch (result['record']) {
+            final Map<String, dynamic> json => ProgressRecord.fromJson(json),
+            _ => null,
+          };
+          final change = sent[mutationId];
+          if (change != null && !await _saveCompletion(change, record)) {
+            continue;
           }
+          applied.add(mutationId);
+          if (record != null) records.add(record);
         }
       }
       return (applied: applied, records: records);
     }
     throw const FormatException('Unexpected sync push response');
+  }
+
+  /// The sync request stores only the position, so a changed completion needs
+  /// its own request. That request has no time of change, so it is sent only
+  /// when [stored] shows that the server has nothing newer than [change].
+  ///
+  /// Returns false when the server refused it; [change] is then sent again.
+  Future<bool> _saveCompletion(OutboxRow change, ProgressRecord? stored) async {
+    if (stored != null &&
+        (stored.isCompleted == change.isCompleted ||
+            stored.updatedAt.isAfter(change.changedAt))) {
+      return true;
+    }
+    try {
+      await _dio.put<void>(
+        ApiEndpoints.lessonProgress(change.lessonId),
+        data: {
+          'positionSeconds': change.positionSeconds,
+          'completed': change.isCompleted,
+        },
+      );
+      return true;
+    } on DioException catch (error) {
+      // Other changes can still be saved, unless the connection is gone.
+      if (error.type == DioExceptionType.badResponse) return false;
+      rethrow;
+    }
   }
 }
 

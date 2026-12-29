@@ -7,11 +7,9 @@ class FakeCoursesRemoteDataSource implements CoursesRemoteDataSource {
   Object? error;
   bool isComplete = true;
 
-  /// Errors for the lessons of single courses, by course id.
   final lessonErrors = <String, Object>{};
   final lessonRequests = <String>[];
 
-  /// The sample lessons unless a test replaces them, by course id.
   Map<String, List<LessonModel>> lessons = {
     for (final course in sampleCourses)
       course.id: [
@@ -26,10 +24,8 @@ class FakeCoursesRemoteDataSource implements CoursesRemoteDataSource {
       ],
   };
 
-  /// How long the server takes to answer.
   Duration delay = Duration.zero;
 
-  /// The sample courses unless a test replaces them.
   List<Datum> courses = [
     for (final course in sampleCourses)
       apiCourse(

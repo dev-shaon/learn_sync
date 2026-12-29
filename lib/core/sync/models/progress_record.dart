@@ -8,7 +8,6 @@ class ProgressRecord {
   });
 
   static const completed = 'completed';
-  static const inProgress = 'in_progress';
 
   final String lessonId;
   final int positionSeconds;

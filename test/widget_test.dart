@@ -36,7 +36,6 @@ Future<void> pumpApp(
         downloads: downloads,
         isConnected: isConnected,
       ),
-      // Screens other than login need a signed-in student.
       tokenStorageProvider.overrideWithValue(
         FakeTokenStorage(at == null ? null : 'token-1'),
       ),
