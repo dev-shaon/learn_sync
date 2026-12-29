@@ -20,6 +20,9 @@ abstract interface class CoursesRepository {
   /// at the end.
   Future<void> refreshAllLessons();
 
+  /// Removes every course with its lessons, progress and unsent changes.
+  Future<void> clear();
+
   /// Number of lessons whose latest progress is not on the server yet.
   Stream<int> watchPendingChanges();
 

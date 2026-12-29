@@ -22,7 +22,10 @@ class CourseCard extends StatelessWidget {
           padding: const EdgeInsets.all(12),
           child: Row(
             children: [
-              const SizedBox(width: 112, child: CourseThumbnail()),
+              SizedBox(
+                width: 112,
+                child: CourseThumbnail(url: course.thumbnailUrl),
+              ),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(

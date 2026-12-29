@@ -10,12 +10,17 @@ import '../models/user_profile.dart';
 abstract interface class AuthRemoteDataSource {
   Future<String> login({required String email, required String password});
   Future<UserProfile> getProfile();
+
+  /// Ends the session on the server and forgets the refresh token, even when
+  /// the server cannot be reached.
+  Future<void> logout();
 }
 
 class ApiAuthRemoteDataSource implements AuthRemoteDataSource {
   const ApiAuthRemoteDataSource(this._dio, this._storage);
 
   static const _refreshTokenKey = 'refresh_token';
+  static const _logoutTimeout = Duration(seconds: 5);
 
   final Dio _dio;
   final FlutterSecureStorage _storage;
@@ -75,6 +80,15 @@ class ApiAuthRemoteDataSource implements AuthRemoteDataSource {
         );
       }
       rethrow;
+    }
+  }
+
+  @override
+  Future<void> logout() async {
+    try {
+      await _dio.post<void>(ApiEndpoints.logout).timeout(_logoutTimeout);
+    } finally {
+      await _storage.delete(key: _refreshTokenKey);
     }
   }
 }

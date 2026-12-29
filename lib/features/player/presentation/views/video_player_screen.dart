@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/widgets/content_width.dart';
 import '../../../../core/widgets/status_message.dart';
 import '../../../courses/presentation/viewmodels/courses_viewmodel.dart';
+import '../../../courses/presentation/widgets/lesson_text.dart';
 import '../widgets/lesson_player.dart';
 
 class VideoPlayerScreen extends ConsumerWidget {
@@ -42,11 +43,12 @@ class VideoPlayerScreen extends ConsumerWidget {
       body: ContentWidth(
         child: ListView(
           children: [
-            LessonPlayer(
-              key: ValueKey(lesson.id),
-              lesson: lesson,
-              onPositionChanged: (p) => viewModel.savePosition(lesson.id, p),
-            ),
+            if (!lesson.isArticle)
+              LessonPlayer(
+                key: ValueKey(lesson.id),
+                lesson: lesson,
+                onPositionChanged: (p) => viewModel.savePosition(lesson.id, p),
+              ),
             Padding(
               padding: const EdgeInsets.all(24),
               child: Column(
@@ -54,23 +56,28 @@ class VideoPlayerScreen extends ConsumerWidget {
                 children: [
                   Text(lesson.title, style: theme.textTheme.headlineSmall),
                   const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Icon(
-                        lesson.isDownloaded ? Icons.download_done : Icons.wifi,
-                        size: 20,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
+                  if (lesson.isArticle)
+                    LessonText(lesson.content ?? 'This lesson has no text yet.')
+                  else
+                    Row(
+                      children: [
+                        Icon(
                           lesson.isDownloaded
-                              ? 'Available offline'
-                              : 'Online video',
+                              ? Icons.download_done
+                              : Icons.wifi,
+                          size: 20,
+                          color: theme.colorScheme.onSurfaceVariant,
                         ),
-                      ),
-                    ],
-                  ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            lesson.isDownloaded
+                                ? 'Available offline'
+                                : 'Online video',
+                          ),
+                        ),
+                      ],
+                    ),
                   const SizedBox(height: 24),
                   if (lesson.isCompleted)
                     OutlinedButton.icon(

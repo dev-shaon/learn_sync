@@ -37,6 +37,17 @@ class $CoursesTable extends Courses with TableInfo<$CoursesTable, CourseRow> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _thumbnailUrlMeta = const VerificationMeta(
+    'thumbnailUrl',
+  );
+  @override
+  late final GeneratedColumn<String> thumbnailUrl = GeneratedColumn<String>(
+    'thumbnail_url',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _sortOrderMeta = const VerificationMeta(
     'sortOrder',
   );
@@ -49,7 +60,13 @@ class $CoursesTable extends Courses with TableInfo<$CoursesTable, CourseRow> {
     requiredDuringInsert: true,
   );
   @override
-  List<GeneratedColumn> get $columns => [id, title, description, sortOrder];
+  List<GeneratedColumn> get $columns => [
+    id,
+    title,
+    description,
+    thumbnailUrl,
+    sortOrder,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -86,6 +103,15 @@ class $CoursesTable extends Courses with TableInfo<$CoursesTable, CourseRow> {
     } else if (isInserting) {
       context.missing(_descriptionMeta);
     }
+    if (data.containsKey('thumbnail_url')) {
+      context.handle(
+        _thumbnailUrlMeta,
+        thumbnailUrl.isAcceptableOrUnknown(
+          data['thumbnail_url']!,
+          _thumbnailUrlMeta,
+        ),
+      );
+    }
     if (data.containsKey('sort_order')) {
       context.handle(
         _sortOrderMeta,
@@ -115,6 +141,10 @@ class $CoursesTable extends Courses with TableInfo<$CoursesTable, CourseRow> {
         DriftSqlType.string,
         data['${effectivePrefix}description'],
       )!,
+      thumbnailUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}thumbnail_url'],
+      ),
       sortOrder: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}sort_order'],
@@ -132,11 +162,13 @@ class CourseRow extends DataClass implements Insertable<CourseRow> {
   final String id;
   final String title;
   final String description;
+  final String? thumbnailUrl;
   final int sortOrder;
   const CourseRow({
     required this.id,
     required this.title,
     required this.description,
+    this.thumbnailUrl,
     required this.sortOrder,
   });
   @override
@@ -145,6 +177,9 @@ class CourseRow extends DataClass implements Insertable<CourseRow> {
     map['id'] = Variable<String>(id);
     map['title'] = Variable<String>(title);
     map['description'] = Variable<String>(description);
+    if (!nullToAbsent || thumbnailUrl != null) {
+      map['thumbnail_url'] = Variable<String>(thumbnailUrl);
+    }
     map['sort_order'] = Variable<int>(sortOrder);
     return map;
   }
@@ -154,6 +189,9 @@ class CourseRow extends DataClass implements Insertable<CourseRow> {
       id: Value(id),
       title: Value(title),
       description: Value(description),
+      thumbnailUrl: thumbnailUrl == null && nullToAbsent
+          ? const Value.absent()
+          : Value(thumbnailUrl),
       sortOrder: Value(sortOrder),
     );
   }
@@ -167,6 +205,7 @@ class CourseRow extends DataClass implements Insertable<CourseRow> {
       id: serializer.fromJson<String>(json['id']),
       title: serializer.fromJson<String>(json['title']),
       description: serializer.fromJson<String>(json['description']),
+      thumbnailUrl: serializer.fromJson<String?>(json['thumbnailUrl']),
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
     );
   }
@@ -177,6 +216,7 @@ class CourseRow extends DataClass implements Insertable<CourseRow> {
       'id': serializer.toJson<String>(id),
       'title': serializer.toJson<String>(title),
       'description': serializer.toJson<String>(description),
+      'thumbnailUrl': serializer.toJson<String?>(thumbnailUrl),
       'sortOrder': serializer.toJson<int>(sortOrder),
     };
   }
@@ -185,11 +225,13 @@ class CourseRow extends DataClass implements Insertable<CourseRow> {
     String? id,
     String? title,
     String? description,
+    Value<String?> thumbnailUrl = const Value.absent(),
     int? sortOrder,
   }) => CourseRow(
     id: id ?? this.id,
     title: title ?? this.title,
     description: description ?? this.description,
+    thumbnailUrl: thumbnailUrl.present ? thumbnailUrl.value : this.thumbnailUrl,
     sortOrder: sortOrder ?? this.sortOrder,
   );
   CourseRow copyWithCompanion(CoursesCompanion data) {
@@ -199,6 +241,9 @@ class CourseRow extends DataClass implements Insertable<CourseRow> {
       description: data.description.present
           ? data.description.value
           : this.description,
+      thumbnailUrl: data.thumbnailUrl.present
+          ? data.thumbnailUrl.value
+          : this.thumbnailUrl,
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
     );
   }
@@ -209,13 +254,15 @@ class CourseRow extends DataClass implements Insertable<CourseRow> {
           ..write('id: $id, ')
           ..write('title: $title, ')
           ..write('description: $description, ')
+          ..write('thumbnailUrl: $thumbnailUrl, ')
           ..write('sortOrder: $sortOrder')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, title, description, sortOrder);
+  int get hashCode =>
+      Object.hash(id, title, description, thumbnailUrl, sortOrder);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -223,6 +270,7 @@ class CourseRow extends DataClass implements Insertable<CourseRow> {
           other.id == this.id &&
           other.title == this.title &&
           other.description == this.description &&
+          other.thumbnailUrl == this.thumbnailUrl &&
           other.sortOrder == this.sortOrder);
 }
 
@@ -230,12 +278,14 @@ class CoursesCompanion extends UpdateCompanion<CourseRow> {
   final Value<String> id;
   final Value<String> title;
   final Value<String> description;
+  final Value<String?> thumbnailUrl;
   final Value<int> sortOrder;
   final Value<int> rowid;
   const CoursesCompanion({
     this.id = const Value.absent(),
     this.title = const Value.absent(),
     this.description = const Value.absent(),
+    this.thumbnailUrl = const Value.absent(),
     this.sortOrder = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -243,6 +293,7 @@ class CoursesCompanion extends UpdateCompanion<CourseRow> {
     required String id,
     required String title,
     required String description,
+    this.thumbnailUrl = const Value.absent(),
     required int sortOrder,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -253,6 +304,7 @@ class CoursesCompanion extends UpdateCompanion<CourseRow> {
     Expression<String>? id,
     Expression<String>? title,
     Expression<String>? description,
+    Expression<String>? thumbnailUrl,
     Expression<int>? sortOrder,
     Expression<int>? rowid,
   }) {
@@ -260,6 +312,7 @@ class CoursesCompanion extends UpdateCompanion<CourseRow> {
       if (id != null) 'id': id,
       if (title != null) 'title': title,
       if (description != null) 'description': description,
+      if (thumbnailUrl != null) 'thumbnail_url': thumbnailUrl,
       if (sortOrder != null) 'sort_order': sortOrder,
       if (rowid != null) 'rowid': rowid,
     });
@@ -269,6 +322,7 @@ class CoursesCompanion extends UpdateCompanion<CourseRow> {
     Value<String>? id,
     Value<String>? title,
     Value<String>? description,
+    Value<String?>? thumbnailUrl,
     Value<int>? sortOrder,
     Value<int>? rowid,
   }) {
@@ -276,6 +330,7 @@ class CoursesCompanion extends UpdateCompanion<CourseRow> {
       id: id ?? this.id,
       title: title ?? this.title,
       description: description ?? this.description,
+      thumbnailUrl: thumbnailUrl ?? this.thumbnailUrl,
       sortOrder: sortOrder ?? this.sortOrder,
       rowid: rowid ?? this.rowid,
     );
@@ -293,6 +348,9 @@ class CoursesCompanion extends UpdateCompanion<CourseRow> {
     if (description.present) {
       map['description'] = Variable<String>(description.value);
     }
+    if (thumbnailUrl.present) {
+      map['thumbnail_url'] = Variable<String>(thumbnailUrl.value);
+    }
     if (sortOrder.present) {
       map['sort_order'] = Variable<int>(sortOrder.value);
     }
@@ -308,6 +366,7 @@ class CoursesCompanion extends UpdateCompanion<CourseRow> {
           ..write('id: $id, ')
           ..write('title: $title, ')
           ..write('description: $description, ')
+          ..write('thumbnailUrl: $thumbnailUrl, ')
           ..write('sortOrder: $sortOrder, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -372,6 +431,26 @@ class $LessonsTable extends Lessons with TableInfo<$LessonsTable, LessonRow> {
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _typeMeta = const VerificationMeta('type');
+  @override
+  late final GeneratedColumn<String> type = GeneratedColumn<String>(
+    'type',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _contentMeta = const VerificationMeta(
+    'content',
+  );
+  @override
+  late final GeneratedColumn<String> content = GeneratedColumn<String>(
+    'content',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _sortOrderMeta = const VerificationMeta(
     'sortOrder',
   );
@@ -390,6 +469,8 @@ class $LessonsTable extends Lessons with TableInfo<$LessonsTable, LessonRow> {
     title,
     durationSeconds,
     sizeMb,
+    type,
+    content,
     sortOrder,
   ];
   @override
@@ -444,6 +525,18 @@ class $LessonsTable extends Lessons with TableInfo<$LessonsTable, LessonRow> {
     } else if (isInserting) {
       context.missing(_sizeMbMeta);
     }
+    if (data.containsKey('type')) {
+      context.handle(
+        _typeMeta,
+        type.isAcceptableOrUnknown(data['type']!, _typeMeta),
+      );
+    }
+    if (data.containsKey('content')) {
+      context.handle(
+        _contentMeta,
+        content.isAcceptableOrUnknown(data['content']!, _contentMeta),
+      );
+    }
     if (data.containsKey('sort_order')) {
       context.handle(
         _sortOrderMeta,
@@ -481,6 +574,14 @@ class $LessonsTable extends Lessons with TableInfo<$LessonsTable, LessonRow> {
         DriftSqlType.int,
         data['${effectivePrefix}size_mb'],
       )!,
+      type: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}type'],
+      ),
+      content: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}content'],
+      ),
       sortOrder: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}sort_order'],
@@ -500,6 +601,13 @@ class LessonRow extends DataClass implements Insertable<LessonRow> {
   final String title;
   final int durationSeconds;
   final int sizeMb;
+
+  /// `video`, `audio` or `article`. Null until the first refresh after an
+  /// update from schema version 1.
+  final String? type;
+
+  /// The text of an article.
+  final String? content;
   final int sortOrder;
   const LessonRow({
     required this.id,
@@ -507,6 +615,8 @@ class LessonRow extends DataClass implements Insertable<LessonRow> {
     required this.title,
     required this.durationSeconds,
     required this.sizeMb,
+    this.type,
+    this.content,
     required this.sortOrder,
   });
   @override
@@ -517,6 +627,12 @@ class LessonRow extends DataClass implements Insertable<LessonRow> {
     map['title'] = Variable<String>(title);
     map['duration_seconds'] = Variable<int>(durationSeconds);
     map['size_mb'] = Variable<int>(sizeMb);
+    if (!nullToAbsent || type != null) {
+      map['type'] = Variable<String>(type);
+    }
+    if (!nullToAbsent || content != null) {
+      map['content'] = Variable<String>(content);
+    }
     map['sort_order'] = Variable<int>(sortOrder);
     return map;
   }
@@ -528,6 +644,10 @@ class LessonRow extends DataClass implements Insertable<LessonRow> {
       title: Value(title),
       durationSeconds: Value(durationSeconds),
       sizeMb: Value(sizeMb),
+      type: type == null && nullToAbsent ? const Value.absent() : Value(type),
+      content: content == null && nullToAbsent
+          ? const Value.absent()
+          : Value(content),
       sortOrder: Value(sortOrder),
     );
   }
@@ -543,6 +663,8 @@ class LessonRow extends DataClass implements Insertable<LessonRow> {
       title: serializer.fromJson<String>(json['title']),
       durationSeconds: serializer.fromJson<int>(json['durationSeconds']),
       sizeMb: serializer.fromJson<int>(json['sizeMb']),
+      type: serializer.fromJson<String?>(json['type']),
+      content: serializer.fromJson<String?>(json['content']),
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
     );
   }
@@ -555,6 +677,8 @@ class LessonRow extends DataClass implements Insertable<LessonRow> {
       'title': serializer.toJson<String>(title),
       'durationSeconds': serializer.toJson<int>(durationSeconds),
       'sizeMb': serializer.toJson<int>(sizeMb),
+      'type': serializer.toJson<String?>(type),
+      'content': serializer.toJson<String?>(content),
       'sortOrder': serializer.toJson<int>(sortOrder),
     };
   }
@@ -565,6 +689,8 @@ class LessonRow extends DataClass implements Insertable<LessonRow> {
     String? title,
     int? durationSeconds,
     int? sizeMb,
+    Value<String?> type = const Value.absent(),
+    Value<String?> content = const Value.absent(),
     int? sortOrder,
   }) => LessonRow(
     id: id ?? this.id,
@@ -572,6 +698,8 @@ class LessonRow extends DataClass implements Insertable<LessonRow> {
     title: title ?? this.title,
     durationSeconds: durationSeconds ?? this.durationSeconds,
     sizeMb: sizeMb ?? this.sizeMb,
+    type: type.present ? type.value : this.type,
+    content: content.present ? content.value : this.content,
     sortOrder: sortOrder ?? this.sortOrder,
   );
   LessonRow copyWithCompanion(LessonsCompanion data) {
@@ -583,6 +711,8 @@ class LessonRow extends DataClass implements Insertable<LessonRow> {
           ? data.durationSeconds.value
           : this.durationSeconds,
       sizeMb: data.sizeMb.present ? data.sizeMb.value : this.sizeMb,
+      type: data.type.present ? data.type.value : this.type,
+      content: data.content.present ? data.content.value : this.content,
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
     );
   }
@@ -595,14 +725,24 @@ class LessonRow extends DataClass implements Insertable<LessonRow> {
           ..write('title: $title, ')
           ..write('durationSeconds: $durationSeconds, ')
           ..write('sizeMb: $sizeMb, ')
+          ..write('type: $type, ')
+          ..write('content: $content, ')
           ..write('sortOrder: $sortOrder')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, courseId, title, durationSeconds, sizeMb, sortOrder);
+  int get hashCode => Object.hash(
+    id,
+    courseId,
+    title,
+    durationSeconds,
+    sizeMb,
+    type,
+    content,
+    sortOrder,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -612,6 +752,8 @@ class LessonRow extends DataClass implements Insertable<LessonRow> {
           other.title == this.title &&
           other.durationSeconds == this.durationSeconds &&
           other.sizeMb == this.sizeMb &&
+          other.type == this.type &&
+          other.content == this.content &&
           other.sortOrder == this.sortOrder);
 }
 
@@ -621,6 +763,8 @@ class LessonsCompanion extends UpdateCompanion<LessonRow> {
   final Value<String> title;
   final Value<int> durationSeconds;
   final Value<int> sizeMb;
+  final Value<String?> type;
+  final Value<String?> content;
   final Value<int> sortOrder;
   final Value<int> rowid;
   const LessonsCompanion({
@@ -629,6 +773,8 @@ class LessonsCompanion extends UpdateCompanion<LessonRow> {
     this.title = const Value.absent(),
     this.durationSeconds = const Value.absent(),
     this.sizeMb = const Value.absent(),
+    this.type = const Value.absent(),
+    this.content = const Value.absent(),
     this.sortOrder = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -638,6 +784,8 @@ class LessonsCompanion extends UpdateCompanion<LessonRow> {
     required String title,
     required int durationSeconds,
     required int sizeMb,
+    this.type = const Value.absent(),
+    this.content = const Value.absent(),
     required int sortOrder,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -652,6 +800,8 @@ class LessonsCompanion extends UpdateCompanion<LessonRow> {
     Expression<String>? title,
     Expression<int>? durationSeconds,
     Expression<int>? sizeMb,
+    Expression<String>? type,
+    Expression<String>? content,
     Expression<int>? sortOrder,
     Expression<int>? rowid,
   }) {
@@ -661,6 +811,8 @@ class LessonsCompanion extends UpdateCompanion<LessonRow> {
       if (title != null) 'title': title,
       if (durationSeconds != null) 'duration_seconds': durationSeconds,
       if (sizeMb != null) 'size_mb': sizeMb,
+      if (type != null) 'type': type,
+      if (content != null) 'content': content,
       if (sortOrder != null) 'sort_order': sortOrder,
       if (rowid != null) 'rowid': rowid,
     });
@@ -672,6 +824,8 @@ class LessonsCompanion extends UpdateCompanion<LessonRow> {
     Value<String>? title,
     Value<int>? durationSeconds,
     Value<int>? sizeMb,
+    Value<String?>? type,
+    Value<String?>? content,
     Value<int>? sortOrder,
     Value<int>? rowid,
   }) {
@@ -681,6 +835,8 @@ class LessonsCompanion extends UpdateCompanion<LessonRow> {
       title: title ?? this.title,
       durationSeconds: durationSeconds ?? this.durationSeconds,
       sizeMb: sizeMb ?? this.sizeMb,
+      type: type ?? this.type,
+      content: content ?? this.content,
       sortOrder: sortOrder ?? this.sortOrder,
       rowid: rowid ?? this.rowid,
     );
@@ -704,6 +860,12 @@ class LessonsCompanion extends UpdateCompanion<LessonRow> {
     if (sizeMb.present) {
       map['size_mb'] = Variable<int>(sizeMb.value);
     }
+    if (type.present) {
+      map['type'] = Variable<String>(type.value);
+    }
+    if (content.present) {
+      map['content'] = Variable<String>(content.value);
+    }
     if (sortOrder.present) {
       map['sort_order'] = Variable<int>(sortOrder.value);
     }
@@ -721,6 +883,8 @@ class LessonsCompanion extends UpdateCompanion<LessonRow> {
           ..write('title: $title, ')
           ..write('durationSeconds: $durationSeconds, ')
           ..write('sizeMb: $sizeMb, ')
+          ..write('type: $type, ')
+          ..write('content: $content, ')
           ..write('sortOrder: $sortOrder, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -1785,6 +1949,7 @@ typedef $$CoursesTableCreateCompanionBuilder = CoursesCompanion Function({
   required String id,
   required String title,
   required String description,
+  Value<String?> thumbnailUrl,
   required int sortOrder,
   Value<int> rowid,
 });
@@ -1792,6 +1957,7 @@ typedef $$CoursesTableUpdateCompanionBuilder = CoursesCompanion Function({
   Value<String> id,
   Value<String> title,
   Value<String> description,
+  Value<String?> thumbnailUrl,
   Value<int> sortOrder,
   Value<int> rowid,
 });
@@ -1841,6 +2007,11 @@ class $$CoursesTableFilterComposer
 
   ColumnFilters<String> get description => $composableBuilder(
     column: $table.description,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get thumbnailUrl => $composableBuilder(
+    column: $table.thumbnailUrl,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -1899,6 +2070,11 @@ class $$CoursesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get thumbnailUrl => $composableBuilder(
+    column: $table.thumbnailUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get sortOrder => $composableBuilder(
     column: $table.sortOrder,
     builder: (column) => ColumnOrderings(column),
@@ -1922,6 +2098,11 @@ class $$CoursesTableAnnotationComposer
 
   GeneratedColumn<String> get description => $composableBuilder(
     column: $table.description,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get thumbnailUrl => $composableBuilder(
+    column: $table.thumbnailUrl,
     builder: (column) => column,
   );
 
@@ -1985,12 +2166,14 @@ class $$CoursesTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> title = const Value.absent(),
                 Value<String> description = const Value.absent(),
+                Value<String?> thumbnailUrl = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => CoursesCompanion(
                 id: id,
                 title: title,
                 description: description,
+                thumbnailUrl: thumbnailUrl,
                 sortOrder: sortOrder,
                 rowid: rowid,
               ),
@@ -1999,12 +2182,14 @@ class $$CoursesTableTableManager
                 required String id,
                 required String title,
                 required String description,
+                Value<String?> thumbnailUrl = const Value.absent(),
                 required int sortOrder,
                 Value<int> rowid = const Value.absent(),
               }) => CoursesCompanion.insert(
                 id: id,
                 title: title,
                 description: description,
+                thumbnailUrl: thumbnailUrl,
                 sortOrder: sortOrder,
                 rowid: rowid,
               ),
@@ -2067,6 +2252,8 @@ typedef $$LessonsTableCreateCompanionBuilder = LessonsCompanion Function({
   required String title,
   required int durationSeconds,
   required int sizeMb,
+  Value<String?> type,
+  Value<String?> content,
   required int sortOrder,
   Value<int> rowid,
 });
@@ -2076,6 +2263,8 @@ typedef $$LessonsTableUpdateCompanionBuilder = LessonsCompanion Function({
   Value<String> title,
   Value<int> durationSeconds,
   Value<int> sizeMb,
+  Value<String?> type,
+  Value<String?> content,
   Value<int> sortOrder,
   Value<int> rowid,
 });
@@ -2184,6 +2373,16 @@ class $$LessonsTableFilterComposer
 
   ColumnFilters<int> get sizeMb => $composableBuilder(
     column: $table.sizeMb,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get content => $composableBuilder(
+    column: $table.content,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2320,6 +2519,16 @@ class $$LessonsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get content => $composableBuilder(
+    column: $table.content,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get sortOrder => $composableBuilder(
     column: $table.sortOrder,
     builder: (column) => ColumnOrderings(column),
@@ -2371,6 +2580,12 @@ class $$LessonsTableAnnotationComposer
 
   GeneratedColumn<int> get sizeMb =>
       $composableBuilder(column: $table.sizeMb, builder: (column) => column);
+
+  GeneratedColumn<String> get type =>
+      $composableBuilder(column: $table.type, builder: (column) => column);
+
+  GeneratedColumn<String> get content =>
+      $composableBuilder(column: $table.content, builder: (column) => column);
 
   GeneratedColumn<int> get sortOrder =>
       $composableBuilder(column: $table.sortOrder, builder: (column) => column);
@@ -2512,6 +2727,8 @@ class $$LessonsTableTableManager
                 Value<String> title = const Value.absent(),
                 Value<int> durationSeconds = const Value.absent(),
                 Value<int> sizeMb = const Value.absent(),
+                Value<String?> type = const Value.absent(),
+                Value<String?> content = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => LessonsCompanion(
@@ -2520,6 +2737,8 @@ class $$LessonsTableTableManager
                 title: title,
                 durationSeconds: durationSeconds,
                 sizeMb: sizeMb,
+                type: type,
+                content: content,
                 sortOrder: sortOrder,
                 rowid: rowid,
               ),
@@ -2530,6 +2749,8 @@ class $$LessonsTableTableManager
                 required String title,
                 required int durationSeconds,
                 required int sizeMb,
+                Value<String?> type = const Value.absent(),
+                Value<String?> content = const Value.absent(),
                 required int sortOrder,
                 Value<int> rowid = const Value.absent(),
               }) => LessonsCompanion.insert(
@@ -2538,6 +2759,8 @@ class $$LessonsTableTableManager
                 title: title,
                 durationSeconds: durationSeconds,
                 sizeMb: sizeMb,
+                type: type,
+                content: content,
                 sortOrder: sortOrder,
                 rowid: rowid,
               ),

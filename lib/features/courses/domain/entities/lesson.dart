@@ -10,6 +10,8 @@ class Lesson {
     this.isCompleted = false,
     this.downloadStatus = DownloadStatus.none,
     this.downloadProgress = 0,
+    this.isArticle = false,
+    this.content,
   });
 
   final String id;
@@ -24,6 +26,10 @@ class Lesson {
 
   /// From 0 to 1; only meaningful while downloading.
   final double downloadProgress;
+
+  /// Has [content] to read instead of something to play.
+  final bool isArticle;
+  final String? content;
 
   bool get isDownloaded => downloadStatus == DownloadStatus.downloaded;
 
@@ -42,6 +48,8 @@ class Lesson {
       isCompleted: isCompleted ?? this.isCompleted,
       downloadStatus: downloadStatus ?? this.downloadStatus,
       downloadProgress: downloadProgress ?? this.downloadProgress,
+      isArticle: isArticle,
+      content: content,
     );
   }
 }

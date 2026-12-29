@@ -44,6 +44,7 @@ class LessonTile extends StatelessWidget {
             ),
       title: Text(lesson.title),
       subtitle: Text(switch (lesson.downloadStatus) {
+        _ when lesson.isArticle => 'Reading',
         DownloadStatus.downloading when isOffline =>
           'Waiting for internet • ${formatPercent(lesson.downloadProgress)}',
         DownloadStatus.downloading =>
@@ -53,6 +54,8 @@ class LessonTile extends StatelessWidget {
           lesson.sizeMb > 0 ? '$duration • ${lesson.sizeMb} MB' : duration,
       }),
       trailing: switch (lesson.downloadStatus) {
+        // Its text is always on the device.
+        _ when lesson.isArticle => null,
         DownloadStatus.none => IconButton(
           tooltip: 'Download ${lesson.title}',
           icon: const Icon(Icons.download_outlined),

@@ -11,6 +11,7 @@ class FakeDownloadsRepository implements DownloadsRepository {
   Object? error;
   File? video;
   int resumes = 0;
+  int pauses = 0;
 
   @override
   Future<void> download(String lessonId) async {
@@ -29,6 +30,12 @@ class FakeDownloadsRepository implements DownloadsRepository {
 
   @override
   Future<void> resume() async => resumes++;
+
+  @override
+  Future<void> pause() async => pauses++;
+
+  @override
+  Future<void> removeAll() async => _db?.delete(_db.downloads).go();
 
   @override
   Future<File?> downloadedVideo(String lessonId) async => video;

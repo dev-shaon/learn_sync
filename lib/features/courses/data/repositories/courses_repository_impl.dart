@@ -69,6 +69,7 @@ class CoursesRepositoryImpl implements CoursesRepository {
                 id: course.id,
                 title: course.title,
                 description: course.description,
+                thumbnailUrl: Value(course.thumbnailUrl),
                 sortOrder: index,
               ),
           ]);
@@ -99,6 +100,8 @@ class CoursesRepositoryImpl implements CoursesRepository {
                 durationSeconds: lesson.durationSeconds ?? 0,
                 // The API does not send a size.
                 sizeMb: 0,
+                type: Value(lesson.type),
+                content: Value(lesson.content),
                 sortOrder: lesson.position,
               ),
           ]);
@@ -139,6 +142,9 @@ class CoursesRepositoryImpl implements CoursesRepository {
     }
     if (firstFailure != null) throw firstFailure;
   }
+
+  @override
+  Future<void> clear() => _db.delete(_db.courses).go();
 
   @override
   Stream<int> watchPendingChanges() =>
@@ -269,6 +275,8 @@ class CoursesRepositoryImpl implements CoursesRepository {
             false => DownloadStatus.downloading,
           },
           downloadProgress: download?.progress ?? 0,
+          isArticle: lesson.type == 'article',
+          content: lesson.content,
         ),
       );
     }
@@ -278,6 +286,7 @@ class CoursesRepositoryImpl implements CoursesRepository {
           id: course.id,
           title: course.title,
           description: course.description,
+          thumbnailUrl: course.thumbnailUrl,
           lessons: lessons[course.id]!,
         ),
     ];

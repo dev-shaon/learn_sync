@@ -105,6 +105,9 @@ class AuthInterceptor extends Interceptor {
         'accessToken': final String access,
         'refreshToken': final String refresh,
       }) {
+        if (await _tokenStorage.read() == null) {
+          throw StateError('Logged out during the refresh');
+        }
         await _storage.write(key: _refreshKey, value: refresh);
         await _tokenStorage.save(access);
         return access;

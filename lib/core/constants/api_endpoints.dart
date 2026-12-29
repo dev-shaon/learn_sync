@@ -3,6 +3,7 @@ abstract final class ApiEndpoints {
 
   static const login = '/auth/login';
   static const refresh = '/auth/refresh';
+  static const logout = '/auth/logout';
   static const me = '/me';
   static const courses = '/courses';
   static String courseLessons(String courseId) => '/courses/$courseId/lessons';

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/error/failure.dart';
+import '../../../courses/presentation/viewmodels/courses_viewmodel.dart';
 import '../../data/repositories/auth_repository_impl.dart';
 
 class LoginState {
@@ -42,6 +43,8 @@ class LoginViewModel extends Notifier<LoginState> {
     String? errorMessage;
     try {
       await ref.read(loginUseCaseProvider)(email: email, password: password);
+      // Loads the courses again and continues paused downloads.
+      ref.invalidate(coursesViewModelProvider);
     } on Failure catch (failure) {
       errorMessage = failure.message;
     }

@@ -184,6 +184,36 @@ void main() {
     expect(find.text('Try again'), findsOneWidget);
   });
 
+  testWidgets('the controls hide while playing and return on a tap', (
+    tester,
+  ) async {
+    double opacity() =>
+        tester.widget<AnimatedOpacity>(find.byType(AnimatedOpacity)).opacity;
+
+    await pumpPlayer(tester);
+    await tester.pump(const Duration(seconds: 4));
+    expect(opacity(), 1, reason: 'the video is paused');
+
+    await tester.tap(find.byTooltip('Play'));
+    await tester.pump(const Duration(seconds: 2));
+    expect(opacity(), 1);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(opacity(), 0);
+
+    // The first tap only shows them and does not pause.
+    final center = tester.getCenter(find.byType(AnimatedOpacity));
+    await tester.tapAt(center);
+    await tester.pumpAndSettle();
+    expect(opacity(), 1);
+    expect(player.current.value.isPlaying, isTrue);
+
+    await tester.tapAt(center);
+    await tester.pump(const Duration(seconds: 4));
+    expect(player.current.value.isPlaying, isFalse);
+    expect(opacity(), 1);
+  });
+
   testWidgets('the error fits a small phone with large text', (tester) async {
     tester.view
       ..devicePixelRatio = 1
