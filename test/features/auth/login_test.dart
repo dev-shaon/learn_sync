@@ -5,9 +5,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:learn_sync/app/app.dart';
 import 'package:learn_sync/core/storage/token_storage.dart';
 import 'package:learn_sync/features/auth/data/datasources/auth_remote_datasource.dart';
+import 'package:learn_sync/features/auth/data/repositories/auth_repository_impl.dart';
 
 import '../../helpers/fake_auth_remote_datasource.dart';
+import '../../helpers/fake_profile_storage.dart';
 import '../../helpers/fake_token_storage.dart';
+import '../../helpers/test_overrides.dart';
 
 DioException httpError(int status) {
   final options = RequestOptions();
@@ -26,6 +29,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          ...testDeviceOverrides(),
           authRemoteDataSourceProvider.overrideWithValue(remote),
           tokenStorageProvider.overrideWithValue(storage),
         ],
@@ -63,6 +67,21 @@ void main() {
     await tester.tap(find.text('Log in'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Hello, '), findsOneWidget);
+  });
+
+  test('a login forgets the previous student', () async {
+    final profile = FakeProfileStorage(remote.profile.toJson());
+    final container = ProviderContainer.test(
+      overrides: [
+        ...testDeviceOverrides(profileStorage: profile),
+        authRemoteDataSourceProvider.overrideWithValue(remote),
+        tokenStorageProvider.overrideWithValue(storage),
+      ],
+    );
+    await container
+        .read(authRepositoryProvider)
+        .login(email: 'a@b.c', password: 'secret');
+    expect(profile.profile, isNull);
   });
 
   for (final (name, error, message) in [

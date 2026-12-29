@@ -1,10 +1,7 @@
 import '../../domain/entities/course.dart';
 import '../../domain/entities/lesson.dart';
 
-// Placeholder content for the static UI. Replace with a repository when the
-// data layer is built; no screen reads this file directly.
-
-const sampleStudentName = 'Sample Student';
+// Placeholder content for tests. The app shows courses from the API.
 
 const sampleCourses = [
   Course(

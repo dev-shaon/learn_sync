@@ -10,15 +10,18 @@ class AuthInterceptor extends Interceptor {
     required String baseUrl,
     required this._tokenStorage,
     this._storage = const FlutterSecureStorage(),
+    Dio? client,
   }) : _apiOrigin = Uri.parse(baseUrl).origin,
        // No interceptors, so a failed refresh cannot loop.
-       _client = Dio(
-         BaseOptions(
-           baseUrl: baseUrl,
-           connectTimeout: const Duration(seconds: 15),
-           receiveTimeout: const Duration(seconds: 30),
-         ),
-       );
+       _client =
+           client ??
+           Dio(
+             BaseOptions(
+               baseUrl: baseUrl,
+               connectTimeout: const Duration(seconds: 15),
+               receiveTimeout: const Duration(seconds: 30),
+             ),
+           );
 
   static const _refreshKey = 'refresh_token';
 

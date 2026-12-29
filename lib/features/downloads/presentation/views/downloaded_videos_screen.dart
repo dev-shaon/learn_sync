@@ -47,8 +47,8 @@ class DownloadedVideosScreen extends ConsumerWidget {
                         title: Text(lesson.title),
                         subtitle: Text(
                           '${course.title}\n'
-                          '${formatDuration(lesson.duration)} • '
-                          '${lesson.sizeMb} MB',
+                          '${formatDuration(lesson.duration)}'
+                          '${lesson.sizeMb > 0 ? ' • ${lesson.sizeMb} MB' : ''}',
                         ),
                         isThreeLine: true,
                         trailing: IconButton(

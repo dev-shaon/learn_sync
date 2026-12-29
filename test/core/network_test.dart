@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:learn_sync/core/error/api_error_mapper.dart';
 import 'package:learn_sync/core/error/failure.dart';
+import 'package:learn_sync/core/network/auth_interceptor.dart';
 import 'package:learn_sync/core/network/dio_client.dart';
 import 'package:learn_sync/core/network/retry_interceptor.dart';
 
@@ -49,10 +50,16 @@ class FakeAdapter implements HttpClientAdapter {
 }
 
 Dio buildDio(FakeAdapter adapter, FakeTokenStorage storage) {
-  final dio = createDio(
-    baseUrl: 'https://api.example.test/v1',
+  const baseUrl = 'https://api.example.test/v1';
+  final dio = createDio(baseUrl: baseUrl, tokenStorage: storage)
+    ..httpClientAdapter = adapter;
+  // Requests repeated after a 401 must use the fake adapter too.
+  final authIndex = dio.interceptors.indexWhere((i) => i is AuthInterceptor);
+  dio.interceptors[authIndex] = AuthInterceptor(
+    baseUrl: baseUrl,
     tokenStorage: storage,
-  )..httpClientAdapter = adapter;
+    client: Dio(BaseOptions(baseUrl: baseUrl))..httpClientAdapter = adapter,
+  );
   final index = dio.interceptors.indexWhere((i) => i is RetryInterceptor);
   dio.interceptors[index] = RetryInterceptor(dio, baseDelay: Duration.zero);
   return dio;

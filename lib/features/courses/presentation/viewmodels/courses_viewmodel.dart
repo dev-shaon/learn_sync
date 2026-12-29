@@ -1,73 +1,102 @@
-import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:learn_sync/core/network/dio_client.dart';
+import 'dart:async';
 
-import '../../data/sample/sample_data.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/error/failure.dart';
+import '../../data/repositories/courses_repository_impl.dart';
 import '../../domain/entities/course.dart';
 import '../../domain/entities/lesson.dart';
+import '../../domain/repositories/courses_repository.dart';
 
 typedef CourseLesson = ({Course course, Lesson lesson});
 
-class CoursesViewModel extends Notifier<List<Course>> {
-  @override
-  List<Course> build() => sampleCourses;
+class CoursesViewModel extends StreamNotifier<List<Course>> {
+  CoursesRepository get _repository => ref.read(coursesRepositoryProvider);
 
-    Future<void> refresh() async {
+  @override
+  Stream<List<Course>> build() => _load(ref.watch(coursesRepositoryProvider));
+
+  /// Stored courses show at once and update in the background. Only a device
+  /// without any has to wait for the server.
+  Stream<List<Course>> _load(CoursesRepository repository) async* {
+    if (await repository.hasStoredCourses()) {
+      unawaited(_quietly(() => _refreshAll(repository)));
+    } else {
+      await repository.refreshCourses();
+      unawaited(_quietly(repository.refreshAllLessons));
+    }
+    yield* repository.watchCourses();
+  }
+
+  Future<void> _refreshAll(CoursesRepository repository) async {
+    await repository.refreshCourses();
+    await repository.refreshAllLessons();
+  }
+
+  Future<void> _quietly(Future<void> Function() refresh) async {
     try {
-      final response = await ref.read(dioProvider).get<dynamic>('/courses');
-      if (kDebugMode) debugPrint('Courses: ${response.data}');
-    } catch (error) {
-      if (kDebugMode) debugPrint('Courses failed: $error');
+      await refresh();
+    } on Failure {
+      // The stored courses stay on screen and can be refreshed by hand.
     }
   }
 
-  void savePosition(String lessonId, Duration position) =>
-      _updateLesson(lessonId, (l) => l.copyWith(lastPosition: position));
+  /// Throws a `Failure` when the server cannot be reached.
+  Future<void> refresh() async {
+    if (state.hasError) {
+      ref.invalidateSelf();
+      await future;
+    } else {
+      await _refreshAll(_repository);
+    }
+  }
 
-  void setCompleted(String lessonId, {required bool completed}) =>
-      _updateLesson(lessonId, (l) => l.copyWith(isCompleted: completed));
+  Future<void> savePosition(String lessonId, Duration position) =>
+      _repository.savePosition(lessonId, position);
+
+  Future<void> setCompleted(String lessonId, {required bool completed}) =>
+      _repository.setCompleted(lessonId, completed: completed);
 
   /// Marks the lesson as downloaded; no file is transferred yet.
-  void download(String lessonId) =>
-      _setDownload(lessonId, DownloadStatus.downloaded);
+  Future<void> download(String lessonId) =>
+      _repository.markDownloaded(lessonId);
 
   /// Cancels a running download or deletes a finished one.
-  void removeDownload(String lessonId) =>
-      _setDownload(lessonId, DownloadStatus.none);
-
-  void _setDownload(String lessonId, DownloadStatus status) => _updateLesson(
-    lessonId,
-    (l) => l.copyWith(downloadStatus: status, downloadProgress: 0),
-  );
-
-  void _updateLesson(String lessonId, Lesson Function(Lesson) update) {
-    state = [
-      for (final course in state)
-        course.lessonById(lessonId) == null
-            ? course
-            : course.copyWith(
-                lessons: [
-                  for (final lesson in course.lessons)
-                    lesson.id == lessonId ? update(lesson) : lesson,
-                ],
-              ),
-    ];
-  }
+  Future<void> removeDownload(String lessonId) =>
+      _repository.removeDownload(lessonId);
 }
 
 final coursesViewModelProvider =
-    NotifierProvider<CoursesViewModel, List<Course>>(CoursesViewModel.new);
+    StreamNotifierProvider<CoursesViewModel, List<Course>>(
+      CoursesViewModel.new,
+      // Requests are already repeated by the API client.
+      retry: (_, _) => null,
+    );
 
-final studentNameProvider = Provider<String>((ref) => sampleStudentName);
+/// The stored courses, or an empty list while they load.
+final coursesProvider = Provider<List<Course>>(
+  (ref) => ref.watch(coursesViewModelProvider).value ?? const [],
+);
+
+final pendingChangesProvider = StreamProvider<int>(
+  (ref) => ref.watch(coursesRepositoryProvider).watchPendingChanges(),
+);
 
 final courseProvider = Provider.family<Course?, String>((ref, id) {
-  final courses = ref.watch(coursesViewModelProvider);
+  final courses = ref.watch(coursesProvider);
   return courses.where((c) => c.id == id).firstOrNull;
 });
 
+/// Fetches the lessons of a course that has none on this device yet.
+final loadLessonsProvider = FutureProvider.autoDispose.family<void, String>(
+  (ref, courseId) =>
+      ref.watch(coursesRepositoryProvider).refreshLessons(courseId),
+  retry: (_, _) => null,
+);
+
 final downloadedLessonsProvider = Provider<List<CourseLesson>>((ref) {
   return [
-    for (final course in ref.watch(coursesViewModelProvider))
+    for (final course in ref.watch(coursesProvider))
       for (final lesson in course.lessons)
         if (lesson.isDownloaded) (course: course, lesson: lesson),
   ];

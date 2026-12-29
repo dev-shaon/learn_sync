@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/routes.dart';
+import '../../../../core/error/failure.dart';
 import '../../../../core/widgets/content_width.dart';
 import '../../../../core/widgets/section_header.dart';
 import '../../../../core/widgets/status_message.dart';
@@ -78,6 +79,7 @@ class CourseDetailsScreen extends ConsumerWidget {
               ],
               const SizedBox(height: 16),
               const SectionHeader(title: 'Lessons'),
+              if (course.lessons.isEmpty) _MissingLessons(courseId: course.id),
               for (final (index, lesson) in course.lessons.indexed)
                 LessonTile(
                   number: index + 1,
@@ -92,6 +94,40 @@ class CourseDetailsScreen extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Loads the lessons of a course that has none on this device yet.
+class _MissingLessons extends ConsumerWidget {
+  const _MissingLessons({required this.courseId});
+
+  final String courseId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final lessons = ref.watch(loadLessonsProvider(courseId));
+    if (lessons.isLoading) {
+      return const Padding(
+        padding: EdgeInsets.all(24),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (!lessons.hasError) return const Text('This course has no lessons yet.');
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(switch (lessons.error) {
+          Failure(:final message) => message,
+          _ => 'Could not load the lessons.',
+        }),
+        const SizedBox(height: 8),
+        FilledButton(
+          onPressed: () => ref.invalidate(loadLessonsProvider(courseId)),
+          child: const Text('Try again'),
+        ),
+      ],
     );
   }
 }

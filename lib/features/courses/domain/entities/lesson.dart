@@ -15,6 +15,8 @@ class Lesson {
   final String id;
   final String title;
   final Duration duration;
+
+  /// Zero when the size is unknown.
   final int sizeMb;
   final Duration lastPosition;
   final bool isCompleted;

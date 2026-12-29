@@ -45,7 +45,8 @@ class LessonTile extends StatelessWidget {
         DownloadStatus.downloading =>
           'Downloading ${formatPercent(lesson.downloadProgress)}',
         DownloadStatus.downloaded => '$duration • Downloaded',
-        DownloadStatus.none => '$duration • ${lesson.sizeMb} MB',
+        DownloadStatus.none =>
+          lesson.sizeMb > 0 ? '$duration • ${lesson.sizeMb} MB' : duration,
       }),
       trailing: switch (lesson.downloadStatus) {
         DownloadStatus.none => IconButton(
