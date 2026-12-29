@@ -8,10 +8,12 @@ import 'package:learn_sync/core/storage/profile_storage.dart';
 import 'package:learn_sync/features/courses/data/repositories/courses_repository_impl.dart';
 import 'package:learn_sync/features/courses/data/sample/sample_data.dart';
 import 'package:learn_sync/features/courses/domain/entities/course.dart';
+import 'package:learn_sync/features/downloads/data/repositories/downloads_repository_impl.dart';
 import 'package:learn_sync/features/player/data/datasources/playback_remote_datasource.dart';
 import 'package:learn_sync/features/player/presentation/widgets/lesson_player.dart';
 
 import 'fake_courses_remote_datasource.dart';
+import 'fake_downloads_repository.dart';
 import 'fake_player.dart';
 import 'fake_profile_storage.dart';
 
@@ -31,6 +33,7 @@ List<Override> testDeviceOverrides({
   FakeCoursesRemoteDataSource? coursesRemote,
   FakeProfileStorage? profileStorage,
   FakePlayer? player,
+  FakeDownloadsRepository? downloads,
   List<Course> storedCourses = sampleCourses,
 }) {
   final db = database ?? createTestDatabase();
@@ -47,6 +50,9 @@ List<Override> testDeviceOverrides({
         coursesRemote ?? FakeCoursesRemoteDataSource(),
         initialCourses: storedCourses,
       ),
+    ),
+    downloadsRepositoryProvider.overrideWithValue(
+      downloads ?? FakeDownloadsRepository(db),
     ),
     playbackRemoteDataSourceProvider.overrideWithValue(videoPlayer),
     videoControllerFactoryProvider.overrideWithValue(videoPlayer.create),

@@ -25,6 +25,4 @@ abstract interface class CoursesRepository {
 
   Future<void> savePosition(String lessonId, Duration position);
   Future<void> setCompleted(String lessonId, {required bool completed});
-  Future<void> markDownloaded(String lessonId);
-  Future<void> removeDownload(String lessonId);
 }

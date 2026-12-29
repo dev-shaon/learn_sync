@@ -4,9 +4,11 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/routes.dart';
 import '../../../../core/error/failure.dart';
+import '../../../../core/network/connectivity_service.dart';
 import '../../../../core/widgets/content_width.dart';
 import '../../../../core/widgets/section_header.dart';
 import '../../../../core/widgets/status_message.dart';
+import '../../domain/entities/lesson.dart';
 import '../viewmodels/courses_viewmodel.dart';
 import '../widgets/course_progress.dart';
 import '../widgets/course_thumbnail.dart';
@@ -38,9 +40,28 @@ class CourseDetailsScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final viewModel = ref.read(coursesViewModelProvider.notifier);
     final nextLesson = course.nextLesson;
+    final isOffline = !(ref.watch(isConnectedProvider).value ?? true);
 
     void openLesson(String lessonId) =>
         context.push(AppRoutes.lesson(course.id, lessonId));
+
+    Future<void> download(Lesson lesson) async {
+      // The student may have left this screen when the download fails.
+      final messenger = ScaffoldMessenger.of(context);
+      try {
+        await viewModel.download(lesson.id);
+      } on Failure catch (failure) {
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(
+                '"${lesson.title}" was not downloaded. ${failure.message}',
+              ),
+            ),
+          );
+      }
+    }
 
     return Scaffold(
       appBar: AppBar(title: const Text('Course Details')),
@@ -85,7 +106,8 @@ class CourseDetailsScreen extends ConsumerWidget {
                   number: index + 1,
                   lesson: lesson,
                   onTap: () => openLesson(lesson.id),
-                  onDownload: () => viewModel.download(lesson.id),
+                  isOffline: isOffline,
+                  onDownload: () => download(lesson),
                   onCancelDownload: () => viewModel.removeDownload(lesson.id),
                   onDeleteDownload: () =>
                       confirmDeleteDownload(context, ref, lesson),

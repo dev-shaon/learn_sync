@@ -7,6 +7,7 @@ import 'package:video_player/video_player.dart';
 class FakePlayer implements PlaybackRemoteDataSource {
   Object? error;
   bool hlsFails = false;
+  bool fileFails = false;
   Duration resumeAt = Duration.zero;
   DateTime urlExpiresAt = DateTime.utc(2100);
   int requests = 0;
@@ -30,7 +31,9 @@ class FakePlayer implements PlaybackRemoteDataSource {
   VideoPlayerController create(Uri url, {VideoFormat? format}) {
     final controller = FakeVideoController(
       url,
-      fails: hlsFails && format == VideoFormat.hls,
+      fails:
+          (hlsFails && format == VideoFormat.hls) ||
+          (fileFails && url.isScheme('file')),
     );
     controllers.add(controller);
     return controller;

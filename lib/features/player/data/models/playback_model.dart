@@ -6,6 +6,7 @@ class PlaybackModel {
     required this.hlsUrl,
     required this.urlExpiresAt,
     required this.resumeAt,
+    this.sizeBytes,
   });
 
   final String lessonId;
@@ -18,6 +19,9 @@ class PlaybackModel {
   final DateTime urlExpiresAt;
   final Duration resumeAt;
 
+  /// Size of the file at [url]. Null when the server does not know it.
+  final int? sizeBytes;
+
   factory PlaybackModel.fromJson(Map<String, dynamic> json) => PlaybackModel(
     lessonId: json['lessonId'] as String,
     url: Uri.parse(json['url'] as String),
@@ -27,5 +31,6 @@ class PlaybackModel {
     },
     urlExpiresAt: DateTime.parse(json['urlExpiresAt'] as String),
     resumeAt: Duration(seconds: json['resumeAtSeconds'] as int? ?? 0),
+    sizeBytes: json['sizeBytes'] as int?,
   );
 }
